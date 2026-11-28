@@ -47,6 +47,7 @@ public class RegressionMetrics
             mse += diff * diff;
             sum += expected[i];
         }
+        var sse = mse;
         mae /= total;
         mse /= total;
 
@@ -64,7 +65,7 @@ public class RegressionMetrics
             MAE = mae,
             MSE = mse,
             RMSE = Math.Sqrt(mse),
-            R2 = sst > 0 ? 1 - mse / sst : 0,
+            R2 = sst > 0 ? 1 - sse / sst : 0,
             SampleCount = total,
         };
     }

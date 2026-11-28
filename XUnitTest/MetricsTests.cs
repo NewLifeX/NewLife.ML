@@ -63,7 +63,7 @@ public class MetricsTests
         Assert.Equal(0.25, metrics.MAE, 6);
         Assert.Equal(0.125, metrics.MSE, 6);
         Assert.Equal(Math.Sqrt(0.125), metrics.RMSE, 6);
-        Assert.True(metrics.R2 > 0.9);
+        Assert.Equal(0.9, metrics.R2, 6);
         Assert.Equal(4, metrics.SampleCount);
     }
 
