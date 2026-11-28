@@ -43,6 +43,15 @@ public class ForecastTrainer : IMlTrainer, IMlPredictor
         var values = OrderValues(frame, forecastOptions.TimeColumn, target);
         if (values.Length < 10) throw new InvalidOperationException($"历史序列至少需要 10 个点，当前 {values.Length}");
 
+        var arOrder = forecastOptions.ArOrder;
+        var differenceOrder = forecastOptions.DifferenceOrder;
+        if (forecastOptions.AutoOrder && forecastOptions.Algorithm == ForecastAlgorithm.Arima)
+        {
+            var order = MlArimaOrderSelector.Select(values);
+            arOrder = order.P;
+            differenceOrder = order.D;
+        }
+
         var validationLength = Math.Max(forecastOptions.Horizon, (Int32)Math.Round(values.Length * Math.Max(0.05, forecastOptions.ValidationRatio)));
         if (validationLength >= values.Length - 5) validationLength = values.Length - 5;
         var trainLength = values.Length - validationLength;
@@ -50,7 +59,7 @@ public class ForecastTrainer : IMlTrainer, IMlPredictor
 
         var trainValues = new Double[trainLength];
         Array.Copy(values, trainValues, trainLength);
-        var forecast = ForecastEngine.Forecast(trainValues, forecastOptions.Algorithm, forecastOptions.Horizon, forecastOptions.SeasonLength, forecastOptions.ArOrder, forecastOptions.DifferenceOrder, out _);
+        var forecast = ForecastEngine.Forecast(trainValues, forecastOptions.Algorithm, forecastOptions.Horizon, forecastOptions.SeasonLength, arOrder, differenceOrder, out _);
 
         var expectedLength = Math.Min(validationLength, forecastOptions.Horizon);
         var expected = new Double[expectedLength];
@@ -60,10 +69,13 @@ public class ForecastTrainer : IMlTrainer, IMlPredictor
         var metrics = TimeSeriesMetrics.Compute(expected, predicted, trainValues, Math.Max(1, forecastOptions.SeasonLength));
 
         // 全量历史重新拟合，作为上线模型
-        ForecastEngine.Forecast(values, forecastOptions.Algorithm, forecastOptions.Horizon, forecastOptions.SeasonLength, forecastOptions.ArOrder, forecastOptions.DifferenceOrder, out var residualStd);
-        var keep = Math.Min(values.Length, Math.Max(100, Math.Max(forecastOptions.SeasonLength * 3, Math.Max(forecastOptions.Horizon * 3, forecastOptions.ArOrder * 10))));
+        ForecastEngine.Forecast(values, forecastOptions.Algorithm, forecastOptions.Horizon, forecastOptions.SeasonLength, arOrder, differenceOrder, out var residualStd);
+        var keep = Math.Min(values.Length, Math.Max(100, Math.Max(forecastOptions.SeasonLength * 3, Math.Max(forecastOptions.Horizon * 3, arOrder * 10))));
         var history = new Double[keep];
         Array.Copy(values, values.Length - keep, history, 0, keep);
+
+        var errors = new Double[expectedLength];
+        for (var i = 0; i < errors.Length; i++) errors[i] = expected[i] - predicted[i];
 
         var info = new MlModelInfo
         {
@@ -82,6 +94,7 @@ public class ForecastTrainer : IMlTrainer, IMlPredictor
                 ["SMAPE"] = metrics.SMAPE,
                 ["MASE"] = metrics.MASE,
             },
+            ResidualQuantiles = MlForecastInterval.FromErrors(errors),
         };
 
         var model = new ForecastModel
@@ -89,8 +102,8 @@ public class ForecastTrainer : IMlTrainer, IMlPredictor
             Algorithm = forecastOptions.Algorithm,
             Horizon = forecastOptions.Horizon,
             SeasonLength = forecastOptions.SeasonLength,
-            ArOrder = forecastOptions.ArOrder,
-            DifferenceOrder = forecastOptions.DifferenceOrder,
+            ArOrder = arOrder,
+            DifferenceOrder = differenceOrder,
             ResidualStd = residualStd,
             TimeColumn = forecastOptions.TimeColumn,
             TargetColumn = targetColumn,

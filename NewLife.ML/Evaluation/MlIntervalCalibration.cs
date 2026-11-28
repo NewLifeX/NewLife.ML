@@ -59,8 +59,10 @@ public static class MlIntervalCalibration
     {
         if (info?.ResidualQuantiles is not { Length: >= 3 } || prediction == null) return;
 
-        prediction.ValueLower = prediction.Value + info.ResidualQuantiles[0];
-        prediction.ValueUpper = prediction.Value + info.ResidualQuantiles[2];
+        var lower = prediction.Value + info.ResidualQuantiles[0];
+        var upper = prediction.Value + info.ResidualQuantiles[2];
+        prediction.ValueLower = Math.Min(prediction.Value, lower);
+        prediction.ValueUpper = Math.Max(prediction.Value, upper);
     }
 
     private static Double Quantile(Double[] sorted, Double percentile)

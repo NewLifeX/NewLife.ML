@@ -34,6 +34,9 @@ public class ForecastOptions : MlTrainerOptions
     /// <summary>预测算法，默认指数平滑</summary>
     public ForecastAlgorithm Algorithm { get; set; } = ForecastAlgorithm.ExponentialSmoothing;
 
+    /// <summary>是否自动定阶。开启后按 AIC 在 p、d 小范围内选择，仅 ARIMA 有效</summary>
+    public Boolean AutoOrder { get; set; }
+
     /// <summary>把通用参数复制为时序参数</summary>
     /// <param name="options">通用参数，可为空</param>
     /// <returns>时序参数</returns>

@@ -29,14 +29,23 @@ public class ForecastPredictor : IMlPredictor
 
         var history = ResolveHistory(frame);
         var forecast = ForecastEngine.Forecast(history, _model.Algorithm, _model.Horizon, _model.SeasonLength, _model.ArOrder, _model.DifferenceOrder, out var residualStd);
-        var lower = new Double[forecast.Length];
-        var upper = new Double[forecast.Length];
-        for (var i = 0; i < forecast.Length; i++)
+        Double[] lower;
+        Double[] upper;
+        if (_model.Info?.ResidualQuantiles is { Length: >= 3 } quantiles)
         {
-            // 近似 95% 区间：误差随步长按 sqrt(h) 扩张
-            var width = 1.96 * residualStd * Math.Sqrt(i + 1);
-            lower[i] = forecast[i] - width;
-            upper[i] = forecast[i] + width;
+            MlForecastInterval.Expand(forecast, quantiles, out lower, out upper);
+        }
+        else
+        {
+            lower = new Double[forecast.Length];
+            upper = new Double[forecast.Length];
+            for (var i = 0; i < forecast.Length; i++)
+            {
+                // 近似 95% 区间：误差随步长按 sqrt(h) 扩张
+                var width = 1.96 * residualStd * Math.Sqrt(i + 1);
+                lower[i] = forecast[i] - width;
+                upper[i] = forecast[i] + width;
+            }
         }
 
         return
