@@ -81,7 +81,7 @@ public class MlModelCard
             CreatedAt = info.CreatedAt,
             Features = info.FeatureNames ?? [],
             TrainingRows = info.TrainingRows > 0 ? info.TrainingRows : 0,
-            Metrics = info.Metrics,
+            Metrics = info.Metrics ?? new Dictionary<String, Double>(),
             DecisionThreshold = info.DecisionThreshold,
             Calibration = info.Calibration.IsNullOrEmpty() ? null : info.Calibration,
             Groups = groups ?? [],
