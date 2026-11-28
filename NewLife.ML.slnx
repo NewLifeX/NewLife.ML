@@ -10,5 +10,6 @@
   </Folder>
   <Project Path="NewLife.ML/NewLife.ML.csproj" />
   <Project Path="NewLife.ML.LightGbm/NewLife.ML.LightGbm.csproj" />
+  <Project Path="NewLife.ML.Onnx/NewLife.ML.Onnx.csproj" />
   <Project Path="XUnitTest/XUnitTest.csproj" />
 </Solution>
