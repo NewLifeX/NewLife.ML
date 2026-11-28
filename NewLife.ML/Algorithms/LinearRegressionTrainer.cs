@@ -38,13 +38,18 @@ public class LinearRegressionTrainer : IMlTrainer, IMlPredictor
         if (options.L2Regularization < 0) throw new ArgumentOutOfRangeException(nameof(options), "L2 正则化系数不能为负数");
 
         var labels = frame.GetColumn(labelColumn);
-        var featureNames = GetFeatureNames(frame, labelColumn);
+        var featureNames = GetFeatureNames(frame, labelColumn, options.WeightColumn);
         if (featureNames.Length == 0) throw new InvalidOperationException("至少需要一个特征列");
 
-        MlDataSplit.TrainValidation(frame.RowCount, options.ValidationRatio, options.Seed, out var trainRows, out var validationRows);
+        MlSplitter.TrainValidation(frame, labelColumn, options.ValidationRatio, options, out var trainRows, out var validationRows);
+        options.CancellationToken.ThrowIfCancellationRequested();
+
+        var weights = MlSampleWeights.Compute(frame, labelColumn, options);
         var trainX = BuildMatrix(frame, featureNames, trainRows);
         var trainY = BuildVector(labels, trainRows);
-        var (coefficients, intercept) = Fit(trainX, trainY, options.L2Regularization);
+        var trainWeights = weights != null ? BuildVector(weights, trainRows) : null;
+        options.Progress?.Report(new MlTrainingProgress { Stage = "train", TotalIterations = 1 });
+        var (coefficients, intercept) = Fit(trainX, trainY, options.L2Regularization, trainWeights);
 
         var model = new LinearRegressionModel { Coefficients = coefficients, Intercept = intercept };
         var validationX = BuildMatrix(frame, featureNames, validationRows);
@@ -68,7 +73,16 @@ public class LinearRegressionTrainer : IMlTrainer, IMlPredictor
                 ["RMSE"] = metrics.RMSE,
                 ["R2"] = metrics.R2,
             },
+            TrainingRows = frame.RowCount,
         };
+
+        if (options.ComputeFingerprint)
+        {
+            var fingerprint = MlTrainingFingerprint.Compute(frame, featureNames, labelColumn, options);
+            info.Fingerprint = fingerprint.ToJsonText();
+        }
+        if (options.CompareBaseline) MlBaselineComparison.Attach(info, frame, labelColumn, trainRows, validationRows, MlTask.Regression);
+        options.Progress?.Report(new MlTrainingProgress { Stage = "evaluate", TotalIterations = 1, Metrics = info.Metrics });
 
         model.Info = info;
         Info = info;
@@ -99,7 +113,7 @@ public class LinearRegressionTrainer : IMlTrainer, IMlPredictor
     }
 
     /// <summary>拟合岭回归，返回原始量纲的系数与截距</summary>
-    private static (Double[] Coefficients, Double Intercept) Fit(Double[][] rows, Double[] y, Double lambda)
+    private static (Double[] Coefficients, Double Intercept) Fit(Double[][] rows, Double[] y, Double lambda, Double[] weights = null)
     {
         var count = rows.Length;
         var featureCount = count > 0 ? rows[0].Length : 0;
@@ -122,36 +136,37 @@ public class LinearRegressionTrainer : IMlTrainer, IMlPredictor
 
         for (var i = 0; i < count; i++)
         {
+            var weight = weights != null ? weights[i] : 1;
             for (var j = 0; j < size; j++)
             {
-                b[j] += z[i][j] * y[i];
-                for (var k = 0; k < size; k++) a[j][k] += z[i][j] * z[i][k];
+                b[j] += weight * z[i][j] * y[i];
+                for (var k = 0; k < size; k++) a[j][k] += weight * z[i][j] * z[i][k];
             }
         }
 
         // 不惩罚偏置项，其余特征加 L2 正则
         for (var j = 0; j < featureCount; j++) a[j][j] += lambda;
 
-        var weights = LinearAlgebra.Solve(a, b);
+        var solution = LinearAlgebra.Solve(a, b);
 
         // 换算回原始量纲：pred = intercept + Σ coef_j * x_j
         var coefficients = new Double[featureCount];
-        var intercept = weights[featureCount];
+        var intercept = solution[featureCount];
         for (var j = 0; j < featureCount; j++)
         {
-            coefficients[j] = weights[j] / deviations[j];
+            coefficients[j] = solution[j] / deviations[j];
             intercept -= coefficients[j] * means[j];
         }
 
         return (coefficients, intercept);
     }
 
-    private static String[] GetFeatureNames(MlFrame frame, String labelColumn)
+    private static String[] GetFeatureNames(MlFrame frame, String labelColumn, String weightColumn = null)
     {
         var names = new List<String>();
         foreach (var name in frame.ColumnNames)
         {
-            if (name != labelColumn) names.Add(name);
+            if (name != labelColumn && name != weightColumn) names.Add(name);
         }
 
         return names.ToArray();

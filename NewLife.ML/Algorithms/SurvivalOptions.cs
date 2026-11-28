@@ -4,7 +4,7 @@ namespace NewLife.ML.Algorithms;
 public class SurvivalOptions : MlTrainerOptions
 {
     /// <summary>持续时长列名，为空时使用训练入参的标签列</summary>
-    public String TimeColumn { get; set; }
+    public new String TimeColumn { get; set; }
 
     /// <summary>事件标记列名，1 表示已发生，0 表示删失；必填</summary>
     public String EventColumn { get; set; }

@@ -15,6 +15,8 @@ internal sealed class FrameDataView : IDataView
     private readonly Boolean[] _boolLabels;
     private readonly Single[] _floatLabels;
     private readonly UInt32[] _keyLabels;
+    private readonly Single[] _weights;
+    private readonly UInt32[] _groups;
 
     /// <summary>数据视图架构</summary>
     public DataViewSchema Schema { get; }
@@ -22,12 +24,14 @@ internal sealed class FrameDataView : IDataView
     /// <summary>是否支持乱序读取，本视图按固定顺序返回</summary>
     public Boolean CanShuffle => false;
 
-    private FrameDataView(Single[][] features, Boolean[] boolLabels, Single[] floatLabels, UInt32[] keyLabels, Int32 classCount)
+    private FrameDataView(Single[][] features, Boolean[] boolLabels, Single[] floatLabels, UInt32[] keyLabels, Int32 classCount, Single[] weights, UInt32[] groups)
     {
         _features = features;
         _boolLabels = boolLabels;
         _floatLabels = floatLabels;
         _keyLabels = keyLabels;
+        _weights = weights;
+        _groups = groups;
 
         var builder = new DataViewSchema.Builder();
         if (boolLabels != null)
@@ -38,6 +42,8 @@ internal sealed class FrameDataView : IDataView
             builder.AddColumn("Label", NumberDataViewType.Single);
 
         builder.AddColumn("Features", new VectorDataViewType(NumberDataViewType.Single, features.Length > 0 ? features[0].Length : 0));
+        if (weights != null) builder.AddColumn("Weight", NumberDataViewType.Single);
+        if (groups != null) builder.AddColumn("GroupId", NumberDataViewType.UInt32);
         Schema = builder.ToSchema();
     }
 
@@ -48,8 +54,10 @@ internal sealed class FrameDataView : IDataView
     /// <param name="task">任务类型，决定标签列的数据类型</param>
     /// <param name="classCount">多分类类别数</param>
     /// <param name="rows">行号集合，为空表示全部行</param>
+    /// <param name="weights">样本权重，为空表示不加权</param>
+    /// <param name="groups">分组编号，为空表示非排序任务</param>
     /// <returns>数据视图</returns>
-    public static FrameDataView Create(MlFrame frame, String[] featureNames, Double[] labels, MlTask task, Int32 classCount, IList<Int32> rows = null)
+    public static FrameDataView Create(MlFrame frame, String[] featureNames, Double[] labels, MlTask task, Int32 classCount, IList<Int32> rows = null, Double[] weights = null, Double[] groups = null)
     {
         var count = rows?.Count ?? frame.RowCount;
         var features = new Single[count][];
@@ -96,7 +104,29 @@ internal sealed class FrameDataView : IDataView
             }
         }
 
-        return new FrameDataView(features, bools, floats, keys, classCount);
+        Single[] weightValues = null;
+        if (weights != null)
+        {
+            weightValues = new Single[count];
+            for (var r = 0; r < count; r++)
+            {
+                var index = rows?[r] ?? r;
+                weightValues[r] = (Single)weights[index];
+            }
+        }
+
+        UInt32[] groupValues = null;
+        if (groups != null)
+        {
+            groupValues = new UInt32[count];
+            for (var r = 0; r < count; r++)
+            {
+                var index = rows?[r] ?? r;
+                groupValues[r] = (UInt32)(Int32)groups[index];
+            }
+        }
+
+        return new FrameDataView(features, bools, floats, keys, classCount, weightValues, groupValues);
     }
 
     /// <summary>获取行数</summary>
@@ -133,7 +163,7 @@ internal sealed class FrameDataView : IDataView
 
         public override ValueGetter<TValue> GetGetter<TValue>(DataViewSchema.Column column)
         {
-            if (column.Index == 0)
+            if (column.Name == "Label")
             {
                 if (_view._boolLabels != null)
                 {
@@ -148,6 +178,18 @@ internal sealed class FrameDataView : IDataView
 
                 var floats = _view._floatLabels;
                 return (ref TValue value) => value = (TValue)(Object)floats[_position];
+            }
+
+            if (column.Name == "Weight")
+            {
+                var values = _view._weights;
+                return (ref TValue value) => value = (TValue)(Object)values[_position];
+            }
+
+            if (column.Name == "GroupId")
+            {
+                var values = _view._groups;
+                return (ref TValue value) => value = (TValue)(Object)values[_position];
             }
 
             var rows = _view._features;

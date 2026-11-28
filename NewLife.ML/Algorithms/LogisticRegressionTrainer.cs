@@ -37,16 +37,19 @@ public class LogisticRegressionTrainer : IMlTrainer, IMlPredictor
 
         var labels = frame.GetColumn(labelColumn);
         ValidateLabels(labels);
-        var featureNames = GetFeatureNames(frame, labelColumn);
+        var featureNames = GetFeatureNames(frame, labelColumn, options.WeightColumn);
         if (featureNames.Length == 0) throw new InvalidOperationException("至少需要一个特征列");
 
-        MlDataSplit.TrainValidation(frame.RowCount, options.ValidationRatio, options.Seed, out var trainRows, out var validationRows);
+        MlSplitter.TrainValidation(frame, labelColumn, options.ValidationRatio, options, out var trainRows, out var validationRows);
+        options.CancellationToken.ThrowIfCancellationRequested();
+
+        var weights = MlSampleWeights.Compute(frame, labelColumn, options);
         var trainX = BuildMatrix(frame, featureNames, trainRows);
         var trainY = BuildVector(labels, trainRows);
-        var model = Fit(trainX, trainY, options);
-
+        var trainWeights = weights != null ? BuildVector(weights, trainRows) : null;
         var validationX = BuildMatrix(frame, featureNames, validationRows);
         var validationY = BuildVector(labels, validationRows);
+        var model = Fit(trainX, trainY, validationX, validationY, options, trainWeights);
         var expected = new Int32[validationRows.Length];
         var predicted = new Int32[validationRows.Length];
         var scores = new Double[validationRows.Length];
@@ -75,7 +78,16 @@ public class LogisticRegressionTrainer : IMlTrainer, IMlPredictor
                 ["F1"] = metrics.F1,
                 ["AUC"] = ClassificationMetrics.ComputeAUC(expected, scores),
             },
+            TrainingRows = frame.RowCount,
         };
+
+        if (options.ComputeFingerprint)
+        {
+            var fingerprint = MlTrainingFingerprint.Compute(frame, featureNames, labelColumn, options);
+            info.Fingerprint = fingerprint.ToJsonText();
+        }
+        if (options.CompareBaseline) MlBaselineComparison.Attach(info, frame, labelColumn, trainRows, validationRows, MlTask.BinaryClassification);
+        options.Progress?.Report(new MlTrainingProgress { Stage = "evaluate", TotalIterations = options.MaximumIterations, Metrics = info.Metrics });
 
         model.Info = info;
         Info = info;
@@ -106,7 +118,7 @@ public class LogisticRegressionTrainer : IMlTrainer, IMlPredictor
     }
 
     /// <summary>用牛顿法拟合逻辑回归</summary>
-    private static LogisticRegressionModel Fit(Double[][] rows, Double[] y, MlTrainerOptions options)
+    private static LogisticRegressionModel Fit(Double[][] rows, Double[] y, Double[][] validationRows, Double[] validationY, MlTrainerOptions options, Double[] sampleWeights = null)
     {
         var count = rows.Length;
         var featureCount = count > 0 ? rows[0].Length : 0;
@@ -125,8 +137,13 @@ public class LogisticRegressionTrainer : IMlTrainer, IMlPredictor
         var weights = new Double[size];
         var lambda = options.L2Regularization;
         var maxIterations = options.MaximumIterations > 0 ? options.MaximumIterations : 100;
+        var checkInterval = Math.Max(1, maxIterations / 10);
+        var bestLoss = Double.MaxValue;
+        var stale = 0;
         for (var iteration = 0; iteration < maxIterations; iteration++)
         {
+            options.CancellationToken.ThrowIfCancellationRequested();
+
             var gradient = new Double[size];
             var hessian = new Double[size][];
             for (var i = 0; i < size; i++) hessian[i] = new Double[size];
@@ -137,10 +154,11 @@ public class LogisticRegressionTrainer : IMlTrainer, IMlPredictor
                 probability = Math.Min(1 - 1e-12, Math.Max(1e-12, probability));
                 var diff = probability - y[i];
                 var weight = probability * (1 - probability);
+                var sampleWeight = sampleWeights != null ? sampleWeights[i] : 1;
                 for (var j = 0; j < size; j++)
                 {
-                    gradient[j] += diff * z[i][j];
-                    for (var k = 0; k < size; k++) hessian[j][k] += weight * z[i][j] * z[i][k];
+                    gradient[j] += sampleWeight * diff * z[i][j];
+                    for (var k = 0; k < size; k++) hessian[j][k] += sampleWeight * weight * z[i][j] * z[i][k];
                 }
             }
 
@@ -160,6 +178,33 @@ public class LogisticRegressionTrainer : IMlTrainer, IMlPredictor
                 var abs = Math.Abs(step[j]);
                 if (abs > maxStep) maxStep = abs;
             }
+
+            if ((iteration + 1) % checkInterval == 0 || iteration == maxIterations - 1)
+            {
+                var loss = ComputeLogLoss(z, y, weights);
+                options.Progress?.Report(new MlTrainingProgress
+                {
+                    Stage = "train",
+                    Iteration = iteration + 1,
+                    TotalIterations = maxIterations,
+                    Metrics = new Dictionary<String, Double> { ["LogLoss"] = loss },
+                });
+
+                if (options.EarlyStoppingRounds > 0 && validationRows is { Length: > 0 })
+                {
+                    var validationLoss = ComputeValidationLogLoss(validationRows, validationY, means, deviations, weights, size);
+                    if (validationLoss < bestLoss - 1e-9)
+                    {
+                        bestLoss = validationLoss;
+                        stale = 0;
+                    }
+                    else if (++stale >= options.EarlyStoppingRounds)
+                    {
+                        break;
+                    }
+                }
+            }
+
             if (maxStep < 1e-8) break;
         }
 
@@ -175,6 +220,35 @@ public class LogisticRegressionTrainer : IMlTrainer, IMlPredictor
         };
     }
 
+    private static Double ComputeLogLoss(Double[][] z, Double[] y, Double[] weights)
+    {
+        var loss = 0D;
+        for (var i = 0; i < z.Length; i++)
+        {
+            var probability = LogisticRegressionModel.Sigmoid(LinearAlgebra.Dot(z[i], weights));
+            probability = Math.Min(1 - 1e-12, Math.Max(1e-12, probability));
+            loss += -(y[i] * Math.Log(probability) + (1 - y[i]) * Math.Log(1 - probability));
+        }
+
+        return z.Length > 0 ? loss / z.Length : 0;
+    }
+
+    private static Double ComputeValidationLogLoss(Double[][] rows, Double[] y, Double[] means, Double[] deviations, Double[] weights, Int32 size)
+    {
+        var loss = 0D;
+        for (var i = 0; i < rows.Length; i++)
+        {
+            var dot = weights[size - 1];
+            for (var j = 0; j < rows[i].Length; j++) dot += weights[j] * (rows[i][j] - means[j]) / deviations[j];
+
+            var probability = LogisticRegressionModel.Sigmoid(dot);
+            probability = Math.Min(1 - 1e-12, Math.Max(1e-12, probability));
+            loss += -(y[i] * Math.Log(probability) + (1 - y[i]) * Math.Log(1 - probability));
+        }
+
+        return rows.Length > 0 ? loss / rows.Length : 0;
+    }
+
     private static void ValidateLabels(Double[] labels)
     {
         for (var i = 0; i < labels.Length; i++)
@@ -184,12 +258,12 @@ public class LogisticRegressionTrainer : IMlTrainer, IMlPredictor
         }
     }
 
-    private static String[] GetFeatureNames(MlFrame frame, String labelColumn)
+    private static String[] GetFeatureNames(MlFrame frame, String labelColumn, String weightColumn = null)
     {
         var names = new List<String>();
         foreach (var name in frame.ColumnNames)
         {
-            if (name != labelColumn) names.Add(name);
+            if (name != labelColumn && name != weightColumn) names.Add(name);
         }
 
         return names.ToArray();

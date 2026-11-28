@@ -43,7 +43,7 @@ public class LightGbmTrainer : IMlTrainer, IMlPredictor
         var names = new List<String>();
         foreach (var name in frame.ColumnNames)
         {
-            if (name != labelColumn) names.Add(name);
+            if (name != labelColumn && name != options.WeightColumn) names.Add(name);
         }
         if (names.Count == 0) throw new InvalidOperationException("至少需要一个特征列");
 
@@ -60,29 +60,41 @@ public class LightGbmTrainer : IMlTrainer, IMlPredictor
             ValidateMulticlass(labels, classCount);
         }
 
-        SplitRows(frame.RowCount, options.ValidationRatio, options.Seed, out var trainRows, out var evalRows);
+        var weights = MlSampleWeights.Compute(frame, labelColumn, options);
+        var weightName = weights != null ? "Weight" : null;
+
+        MlSplitter.TrainValidation(frame, labelColumn, options.ValidationRatio, options, out var trainRows, out var evalRows);
+
+        options.CancellationToken.ThrowIfCancellationRequested();
+        options.Progress?.Report(new MlTrainingProgress { Stage = "train", TotalIterations = options.MaximumIterations });
 
         var ml = new MLContext(options.Seed);
-        var trainView = FrameDataView.Create(frame, featureNames, labels, task, classCount, trainRows);
-        var evalView = FrameDataView.Create(frame, featureNames, labels, task, classCount, evalRows);
+        var trainView = FrameDataView.Create(frame, featureNames, labels, task, classCount, trainRows, weights);
+        var evalView = FrameDataView.Create(frame, featureNames, labels, task, classCount, evalRows, weights);
+        var hasValidation = evalRows.Length > 0 && evalRows.Length < frame.RowCount;
 
         ITransformer transformer;
         IDictionary<String, Double> metrics;
         if (task == MlTask.BinaryClassification)
         {
-            transformer = ml.BinaryClassification.Trainers.LightGbm(CreateBinaryOptions(options)).Fit(trainView);
+            var trainer = ml.BinaryClassification.Trainers.LightGbm(CreateBinaryOptions(options, weightName));
+            transformer = hasValidation ? trainer.Fit(trainView, evalView) : trainer.Fit(trainView);
             metrics = EvaluateBinary(transformer, evalView, labels, evalRows);
         }
         else if (task == MlTask.MulticlassClassification)
         {
-            transformer = ml.MulticlassClassification.Trainers.LightGbm(CreateMulticlassOptions(options)).Fit(trainView);
+            var trainer = ml.MulticlassClassification.Trainers.LightGbm(CreateMulticlassOptions(options, weightName));
+            transformer = hasValidation ? trainer.Fit(trainView, evalView) : trainer.Fit(trainView);
             metrics = EvaluateMulticlass(transformer, evalView, labels, evalRows, classCount);
         }
         else
         {
-            transformer = ml.Regression.Trainers.LightGbm(CreateRegressionOptions(options)).Fit(trainView);
+            var trainer = ml.Regression.Trainers.LightGbm(CreateRegressionOptions(options, weightName));
+            transformer = hasValidation ? trainer.Fit(trainView, evalView) : trainer.Fit(trainView);
             metrics = EvaluateRegression(transformer, evalView, labels, evalRows);
         }
+
+        options.Progress?.Report(new MlTrainingProgress { Stage = "evaluate", TotalIterations = options.MaximumIterations, Metrics = metrics });
 
         var info = new MlModelInfo
         {
@@ -93,7 +105,15 @@ public class LightGbmTrainer : IMlTrainer, IMlPredictor
             LabelNames = BuildLabelNames(options, task, classCount),
             CreatedAt = DateTime.Now,
             Metrics = metrics,
+            TrainingRows = frame.RowCount,
         };
+
+        if (options.ComputeFingerprint)
+        {
+            var fingerprint = MlTrainingFingerprint.Compute(frame, featureNames, labelColumn, options);
+            info.Fingerprint = fingerprint.ToJsonText();
+        }
+        if (options.CompareBaseline) MlBaselineComparison.Attach(info, frame, labelColumn, trainRows, evalRows, task);
 
         Info = info;
         Model = LightGbmModel.Create(transformer, trainView.Schema, info);
@@ -119,38 +139,44 @@ public class LightGbmTrainer : IMlTrainer, IMlPredictor
     }
 
     #region 训练参数
-    private static LightGbmBinaryTrainer.Options CreateBinaryOptions(MlTrainerOptions options) => new()
+    private static LightGbmBinaryTrainer.Options CreateBinaryOptions(MlTrainerOptions options, String weightColumn) => new()
     {
         LabelColumnName = "Label",
         FeatureColumnName = "Features",
+        ExampleWeightColumnName = weightColumn,
         NumberOfIterations = options.MaximumIterations,
         LearningRate = options.LearningRate,
         NumberOfLeaves = options.NumberOfLeaves,
         MinimumExampleCountPerLeaf = options.MinimumExampleCountPerLeaf,
+        EarlyStoppingRound = options.EarlyStoppingRounds,
         Seed = options.Seed,
         Silent = true,
     };
 
-    private static LightGbmMulticlassTrainer.Options CreateMulticlassOptions(MlTrainerOptions options) => new()
+    private static LightGbmMulticlassTrainer.Options CreateMulticlassOptions(MlTrainerOptions options, String weightColumn) => new()
     {
         LabelColumnName = "Label",
         FeatureColumnName = "Features",
+        ExampleWeightColumnName = weightColumn,
         NumberOfIterations = options.MaximumIterations,
         LearningRate = options.LearningRate,
         NumberOfLeaves = options.NumberOfLeaves,
         MinimumExampleCountPerLeaf = options.MinimumExampleCountPerLeaf,
+        EarlyStoppingRound = options.EarlyStoppingRounds,
         Seed = options.Seed,
         Silent = true,
     };
 
-    private static LightGbmRegressionTrainer.Options CreateRegressionOptions(MlTrainerOptions options) => new()
+    private static LightGbmRegressionTrainer.Options CreateRegressionOptions(MlTrainerOptions options, String weightColumn) => new()
     {
         LabelColumnName = "Label",
         FeatureColumnName = "Features",
+        ExampleWeightColumnName = weightColumn,
         NumberOfIterations = options.MaximumIterations,
         LearningRate = options.LearningRate,
         NumberOfLeaves = options.NumberOfLeaves,
         MinimumExampleCountPerLeaf = options.MinimumExampleCountPerLeaf,
+        EarlyStoppingRound = options.EarlyStoppingRounds,
         Seed = options.Seed,
         Silent = true,
     };
@@ -287,36 +313,4 @@ public class LightGbmTrainer : IMlTrainer, IMlPredictor
     }
     #endregion
 
-    #region 数据切分
-    private static void SplitRows(Int32 count, Double ratio, Int32 seed, out Int32[] train, out Int32[] validation)
-    {
-        var indices = new Int32[count];
-        for (var i = 0; i < count; i++) indices[i] = i;
-
-        if (ratio <= 0 || ratio >= 1 || count < 4)
-        {
-            train = indices;
-            validation = indices;
-            return;
-        }
-
-        // Fisher-Yates 洗牌，保证验证集与训练集分布一致且结果可复现
-        var rand = new Random(seed);
-        for (var i = count - 1; i > 0; i--)
-        {
-            var j = rand.Next(i + 1);
-            (indices[i], indices[j]) = (indices[j], indices[i]);
-        }
-
-        var validationCount = (Int32)Math.Round(count * ratio);
-        if (validationCount < 1) validationCount = 1;
-        if (validationCount >= count) validationCount = count - 1;
-
-        validation = new Int32[validationCount];
-        Array.Copy(indices, validation, validationCount);
-
-        train = new Int32[count - validationCount];
-        Array.Copy(indices, validationCount, train, 0, train.Length);
-    }
-    #endregion
 }

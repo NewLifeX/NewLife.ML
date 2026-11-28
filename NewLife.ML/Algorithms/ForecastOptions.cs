@@ -14,7 +14,7 @@ public enum ForecastAlgorithm
 public class ForecastOptions : MlTrainerOptions
 {
     /// <summary>时间列名，可为空；指定后按时间排序并校验严格递增</summary>
-    public String TimeColumn { get; set; }
+    public new String TimeColumn { get; set; }
 
     /// <summary>目标列名，为空时使用训练入参的标签列</summary>
     public String TargetColumn { get; set; }

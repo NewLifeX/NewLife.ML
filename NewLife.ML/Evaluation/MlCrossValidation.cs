@@ -35,7 +35,9 @@ public static class MlCrossValidation
         if (options.Task == MlTask.Clustering || options.Task == MlTask.AnomalyDetection || options.Task == MlTask.Forecasting || options.Task == MlTask.SurvivalAnalysis)
             throw new NotSupportedException($"任务 {options.Task} 暂不支持交叉验证");
 
-        var foldRows = MlDataSplit.Fold(frame.RowCount, folds, seed);
+        var splitOptions = options.Clone();
+        splitOptions.Seed = seed;
+        var foldRows = MlSplitter.Fold(frame, labelColumn, folds, splitOptions);
         var result = new CrossValidationResult { Folds = folds };
         var allRows = new Int32[frame.RowCount];
         for (var i = 0; i < allRows.Length; i++) allRows[i] = i;

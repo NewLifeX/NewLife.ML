@@ -43,6 +43,24 @@ public class MlModelInfo
     /// <summary>特征变换链 JSON，预测前由适配包自动重放</summary>
     public String FeaturePipeline { get; set; }
 
+    /// <summary>训练指纹 JSON，记录数据规模、特征哈希、标签分布与关键参数</summary>
+    public String Fingerprint { get; set; }
+
+    /// <summary>训练样本行数</summary>
+    public Int32 TrainingRows { get; set; }
+
+    /// <summary>决策阈值。为空时分类按 0.5 判定；时序异常按模型默认阈值</summary>
+    public Double? DecisionThreshold { get; set; }
+
+    /// <summary>概率校准参数 JSON，预测时自动应用</summary>
+    public String Calibration { get; set; }
+
+    /// <summary>回归残差分位数，用于给出预测区间；顺序为下界、中位、上界</summary>
+    public Double[] ResidualQuantiles { get; set; } = [];
+
+    /// <summary>漂移检测基准 JSON，保存训练时各列分布摘要</summary>
+    public String DriftBaseline { get; set; }
+
     /// <summary>已重载。输出模型名与主要指标</summary>
     /// <returns>描述文本</returns>
     public override String ToString() => $"{Name}[{Task}] {Metrics.Count}项指标";
