@@ -217,6 +217,30 @@ public static class MlDriftDetector
         return baseline;
     }
 
+    /// <summary>预测分列名，用于预测级漂移</summary>
+    public const String PredictionColumnName = "Prediction";
+
+    /// <summary>以预测分建立漂移基准</summary>
+    /// <param name="predictor">预测器</param>
+    /// <param name="frame">基准样本</param>
+    /// <param name="options">检测参数</param>
+    /// <returns>预测分分布摘要</returns>
+    public static MlDriftBaseline Fit(IMlPredictor predictor, MlFrame frame, MlDriftOptions options = null) => Fit(null, predictor, frame, options);
+
+    /// <summary>以预测分建立漂移基准</summary>
+    /// <param name="info">模型元信息，用于判断任务类型；可为空</param>
+    /// <param name="predictor">预测器</param>
+    /// <param name="frame">基准样本</param>
+    /// <param name="options">检测参数</param>
+    /// <returns>预测分分布摘要</returns>
+    public static MlDriftBaseline Fit(MlModelInfo info, IMlPredictor predictor, MlFrame frame, MlDriftOptions options = null)
+    {
+        if (predictor == null) throw new ArgumentNullException(nameof(predictor));
+        if (frame == null) throw new ArgumentNullException(nameof(frame));
+
+        return Fit(BuildPredictionFrame(predictor, frame, info?.Task), options);
+    }
+
     /// <summary>把分布摘要写入模型元信息</summary>
     /// <param name="info">模型元信息</param>
     /// <param name="baseline">分布摘要</param>
@@ -239,6 +263,36 @@ public static class MlDriftDetector
         if (baseline == null) throw new InvalidOperationException("模型元信息中没有漂移基准，请先调用 Attach");
 
         return Detect(baseline, frame, options);
+    }
+
+    /// <summary>用模型元信息中的基准检测预测级漂移</summary>
+    /// <param name="info">模型元信息</param>
+    /// <param name="predictor">预测器</param>
+    /// <param name="frame">新样本</param>
+    /// <param name="options">检测参数</param>
+    /// <returns>漂移报告</returns>
+    public static MlDriftReport Detect(MlModelInfo info, IMlPredictor predictor, MlFrame frame, MlDriftOptions options = null)
+    {
+        var baseline = MlDriftBaseline.FromJson(info?.DriftBaseline);
+        if (baseline == null) throw new InvalidOperationException("模型元信息中没有漂移基准，请先调用 Attach");
+
+        return Detect(baseline, predictor, frame, info.Task, options);
+    }
+
+    /// <summary>检测预测级漂移</summary>
+    /// <param name="baseline">训练分布摘要</param>
+    /// <param name="predictor">预测器</param>
+    /// <param name="frame">新样本</param>
+    /// <param name="task">任务类型，用于选择预测分；为空时按预测结果自动判断</param>
+    /// <param name="options">检测参数</param>
+    /// <returns>漂移报告</returns>
+    public static MlDriftReport Detect(MlDriftBaseline baseline, IMlPredictor predictor, MlFrame frame, MlTask? task = null, MlDriftOptions options = null)
+    {
+        if (baseline == null) throw new ArgumentNullException(nameof(baseline));
+        if (predictor == null) throw new ArgumentNullException(nameof(predictor));
+        if (frame == null) throw new ArgumentNullException(nameof(frame));
+
+        return Detect(baseline, BuildPredictionFrame(predictor, frame, task), options);
     }
 
     /// <summary>检测漂移</summary>
@@ -295,6 +349,51 @@ public static class MlDriftDetector
         report.Features = [.. report.Features.OrderByDescending(x => x.Psi)];
 
         return report;
+    }
+
+    private static MlFrame BuildPredictionFrame(IMlPredictor predictor, MlFrame frame, MlTask? task)
+    {
+        var predictions = predictor.PredictBatch(frame);
+        var values = new Double[predictions.Count];
+        for (var i = 0; i < predictions.Count; i++) values[i] = SelectScore(predictions[i], task);
+
+        var result = new MlFrame();
+        result.AddColumn(PredictionColumnName, values);
+        return result;
+    }
+
+    private static Double SelectScore(MlPrediction prediction, MlTask? task)
+    {
+        switch (task)
+        {
+            case MlTask.Regression:
+                return prediction.Value;
+            case MlTask.Ranking:
+                return prediction.RankScore;
+            case MlTask.AnomalyDetection:
+                return prediction.AnomalyScore;
+            case MlTask.Forecasting:
+                return prediction.Forecast.Length > 0 ? prediction.Forecast[0] : prediction.Value;
+            case MlTask.SurvivalAnalysis:
+                return prediction.RiskScore;
+            case MlTask.MulticlassClassification:
+                return prediction.Label;
+            case MlTask.MultiLabel:
+            {
+                var max = 0D;
+                for (var i = 0; i < prediction.Scores.Length; i++) if (prediction.Scores[i] > max) max = prediction.Scores[i];
+                return prediction.Scores.Length > 0 ? max : prediction.PositiveLabels.Length;
+            }
+        }
+
+        if (prediction.Scores.Length > 2)
+        {
+            var max = 0D;
+            for (var i = 0; i < prediction.Scores.Length; i++) if (prediction.Scores[i] > max) max = prediction.Scores[i];
+            return max;
+        }
+
+        return prediction.Scores.Length > 1 ? prediction.Scores[1] : prediction.Scores.Length == 1 ? prediction.Scores[0] : prediction.Value;
     }
 
     private static Double[] CountBins(List<Double> values, Double[] edges)

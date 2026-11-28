@@ -1,3 +1,5 @@
+using System.IO;
+
 namespace NewLife.ML;
 
 /// <summary>模型文件目录管理</summary>
@@ -91,6 +93,7 @@ public static class MlModelStore
                 var info = MlModelFile.ReadInfo(path);
                 if (info == null) continue;
 
+                var metrics = info.Metrics ?? new Dictionary<String, Double>();
                 var entry = new MlModelIndexEntry
                 {
                     Path = path,
@@ -98,27 +101,11 @@ public static class MlModelStore
                     Task = info.Task,
                     Version = info.Version,
                     CreatedAt = info.CreatedAt,
-                    Metrics = info.Metrics,
+                    Metrics = metrics,
                 };
 
-                switch (info.Task)
-                {
-                    case MlTask.BinaryClassification:
-                        entry.PrimaryMetricName = "AUC";
-                        break;
-                    case MlTask.MulticlassClassification:
-                    case MlTask.MultiLabel:
-                        entry.PrimaryMetricName = "Accuracy";
-                        break;
-                    case MlTask.Regression:
-                        entry.PrimaryMetricName = "RMSE";
-                        break;
-                    default:
-                        entry.PrimaryMetricName = info.Metrics.Count > 0 ? info.Metrics.Keys.First() : null;
-                        break;
-                }
-
-                if (entry.PrimaryMetricName != null && info.Metrics.TryGetValue(entry.PrimaryMetricName, out var metric)) entry.PrimaryMetric = metric;
+                entry.PrimaryMetricName = ResolvePrimaryMetric(info.Task, metrics);
+                if (entry.PrimaryMetricName != null && metrics.TryGetValue(entry.PrimaryMetricName, out var metric)) entry.PrimaryMetric = metric;
                 result.Add(entry);
             }
             catch
@@ -130,6 +117,116 @@ public static class MlModelStore
         result.Sort((a, b) => b.CreatedAt.CompareTo(a.CreatedAt));
 
         return result;
+    }
+
+    /// <summary>按条件筛选模型目录</summary>
+    /// <param name="directory">模型目录</param>
+    /// <param name="name">模型名称，为空时不筛选</param>
+    /// <param name="task">任务类型，为空时不筛选</param>
+    /// <param name="version">模型版本，为空时不筛选</param>
+    /// <param name="start">创建时间下界，可为空</param>
+    /// <param name="end">创建时间上界，可为空</param>
+    /// <returns>符合条件的条目，按创建时间倒序排列</returns>
+    public static IList<MlModelIndexEntry> Find(String directory, String name = null, MlTask? task = null, String version = null, DateTime? start = null, DateTime? end = null)
+    {
+        var result = new List<MlModelIndexEntry>();
+        foreach (var entry in Index(directory))
+        {
+            if (!name.IsNullOrWhiteSpace() && !String.Equals(entry.Name, name, StringComparison.OrdinalIgnoreCase)) continue;
+            if (task != null && entry.Task != task.Value) continue;
+            if (!version.IsNullOrWhiteSpace() && !String.Equals(entry.Version, version, StringComparison.OrdinalIgnoreCase)) continue;
+            if (start != null && entry.CreatedAt < start.Value) continue;
+            if (end != null && entry.CreatedAt > end.Value) continue;
+
+            result.Add(entry);
+        }
+
+        return result;
+    }
+
+    /// <summary>对比同一模型的两个版本</summary>
+    /// <param name="directory">模型目录</param>
+    /// <param name="name">模型名称</param>
+    /// <param name="versionA">旧版本号</param>
+    /// <param name="versionB">新版本号</param>
+    /// <returns>版本对比结果</returns>
+    public static MlModelVersionComparison Compare(String directory, String name, String versionA, String versionB)
+    {
+        if (directory == null) throw new ArgumentNullException(nameof(directory));
+        if (name.IsNullOrWhiteSpace()) throw new ArgumentException("模型名称不能为空", nameof(name));
+        if (versionA.IsNullOrWhiteSpace()) throw new ArgumentException("旧版本号不能为空", nameof(versionA));
+        if (versionB.IsNullOrWhiteSpace()) throw new ArgumentException("新版本号不能为空", nameof(versionB));
+
+        var pathA = BuildPath(directory, name, versionA);
+        var pathB = BuildPath(directory, name, versionB);
+        var infoA = ReadInfo(pathA);
+        if (infoA == null) throw new FileNotFoundException($"模型文件不存在或无法读取：{pathA}", pathA);
+        var infoB = ReadInfo(pathB);
+        if (infoB == null) throw new FileNotFoundException($"模型文件不存在或无法读取：{pathB}", pathB);
+
+        var metricsA = infoA.Metrics ?? new Dictionary<String, Double>();
+        var metricsB = infoB.Metrics ?? new Dictionary<String, Double>();
+        var deltas = new Dictionary<String, Double>();
+        foreach (var pair in metricsA)
+        {
+            if (metricsB.TryGetValue(pair.Key, out var valueB)) deltas[pair.Key] = valueB - pair.Value;
+        }
+
+        var primaryMetric = ResolvePrimaryMetric(infoA.Task, metricsA);
+        var primaryDelta = primaryMetric != null && deltas.TryGetValue(primaryMetric, out var delta) ? delta : 0;
+
+        return new MlModelVersionComparison
+        {
+            Name = name,
+            VersionA = versionA,
+            VersionB = versionB,
+            CreatedAtA = infoA.CreatedAt,
+            CreatedAtB = infoB.CreatedAt,
+            MetricsA = metricsA,
+            MetricsB = metricsB,
+            Deltas = deltas,
+            PrimaryMetricName = primaryMetric,
+            PrimaryDelta = primaryDelta,
+        };
+    }
+
+    private static String ResolvePrimaryMetric(MlTask task, IDictionary<String, Double> metrics)
+    {
+        metrics ??= new Dictionary<String, Double>();
+        switch (task)
+        {
+            case MlTask.BinaryClassification:
+                return "AUC";
+            case MlTask.MulticlassClassification:
+                return "Accuracy";
+            case MlTask.MultiLabel:
+                return "SubsetAccuracy";
+            case MlTask.Regression:
+            case MlTask.Forecasting:
+                return "RMSE";
+            case MlTask.SurvivalAnalysis:
+                return "CIndex";
+            case MlTask.Clustering:
+                return metrics.ContainsKey("Silhouette") ? "Silhouette" : FirstMetric(metrics);
+            case MlTask.AnomalyDetection:
+                return metrics.ContainsKey("AUC") ? "AUC" : FirstMetric(metrics);
+            case MlTask.Ranking:
+                foreach (var key in metrics.Keys)
+                {
+                    if (key.StartsWith("NDCG@", StringComparison.Ordinal)) return key;
+                }
+                return FirstMetric(metrics);
+            default:
+                return FirstMetric(metrics);
+        }
+    }
+
+    private static String FirstMetric(IDictionary<String, Double> metrics)
+    {
+        if (metrics == null) return null;
+        foreach (var key in metrics.Keys) return key;
+
+        return null;
     }
 
     /// <summary>设置模型当前版本</summary>

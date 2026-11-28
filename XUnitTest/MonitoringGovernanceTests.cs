@@ -219,6 +219,88 @@ public class MonitoringGovernanceTests
         Assert.Contains("模型卡", report);
     }
 
+    [Fact]
+    [DisplayName("预测级漂移以预测分为基准")]
+    public void Drift_PredictionLevel()
+    {
+        var frame = CreateBinaryFrame(200);
+        var trainer = new LightGbmTrainer();
+        trainer.Train(frame, "Churn", new MlTrainerOptions
+        {
+            Task = MlTask.BinaryClassification,
+            ValidationRatio = 0.2,
+            MaximumIterations = 20,
+            NumberOfLeaves = 7,
+            MinimumExampleCountPerLeaf = 2,
+        });
+
+        var baseline = MlDriftDetector.Fit(trainer.Info, trainer, frame);
+        Assert.Single(baseline.Columns);
+        Assert.Equal(MlDriftDetector.PredictionColumnName, baseline.Columns[0].Name);
+
+        MlDriftDetector.Attach(trainer.Info, baseline);
+
+        var shifted = new MlFrame();
+        var x1 = new Double[200];
+        var x2 = new Double[200];
+        var rand = new Random(7);
+        for (var i = 0; i < x1.Length; i++)
+        {
+            x1[i] = 20 + rand.NextDouble() * 10;
+            x2[i] = 20 + rand.NextDouble() * 10;
+        }
+        shifted.AddColumn("X1", x1);
+        shifted.AddColumn("X2", x2);
+
+        var report = MlDriftDetector.Detect(trainer.Info, trainer, shifted);
+
+        Assert.True(report.Drifted);
+        Assert.Contains(report.Features, f => f.Name == MlDriftDetector.PredictionColumnName);
+    }
+
+    [Fact]
+    [DisplayName("模型目录支持筛选与版本对比")]
+    public void ModelStore_FilterAndCompare()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var frame = CreateBinaryFrame(60);
+            for (var version = 1; version <= 2; version++)
+            {
+                var trainer = new MlBaselineTrainer();
+                trainer.Train(frame, "Churn", new MlTrainerOptions
+                {
+                    Task = MlTask.BinaryClassification,
+                    ModelName = "Churn",
+                    ModelVersion = $"v{version}",
+                    ValidationRatio = 0.2,
+                });
+                trainer.Info.Metrics["AUC"] = version == 1 ? 0.70 : 0.82;
+                MlModelStore.Save(trainer.Model, directory, "Churn", $"v{version}");
+            }
+
+            var filtered = MlModelStore.Find(directory, "Churn", MlTask.BinaryClassification, "v2");
+            Assert.Single(filtered);
+            Assert.Equal("v2", filtered[0].Version);
+
+            var recent = MlModelStore.Find(directory, start: DateTime.Now.AddMinutes(-5));
+            Assert.Equal(2, recent.Count);
+
+            var comparison = MlModelStore.Compare(directory, "Churn", "v1", "v2");
+            Assert.Equal("AUC", comparison.PrimaryMetricName);
+            Assert.Equal(0.12, comparison.PrimaryDelta, 6);
+            Assert.Equal(0.12, comparison.Deltas["AUC"], 6);
+            Assert.Contains("模型版本对比", comparison.ToMarkdown());
+
+            Assert.Throws<FileNotFoundException>(() => MlModelStore.Compare(directory, "Churn", "v1", "v9"));
+        }
+        finally
+        {
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
     private static MlFrame CreateNumericFrame(Int32 count, Double min, Double max)
     {
         var frame = new MlFrame();
