@@ -1,7 +1,7 @@
 name: publish
 
 # 正式发版：推送 v 前缀标签（如 v1.0.2026.1128）触发。
-# 一次完成四件事：打包两个包 → 本地包消费冒烟 → 推送 GitHub Packages 与 NuGet.org → 创建 GitHub Release。
+# 一次完成四件事：打包三个包 → 本地包消费冒烟 → 推送 GitHub Packages 与 NuGet.org → 创建 GitHub Release。
 # Release 说明取自 Doc/ChangeLog.md 中与标签同号的版本段落，资产为 nupkg/snupkg。
 # 手工触发（workflow_dispatch）只发包，不创建 Release。
 on:
@@ -34,7 +34,7 @@ jobs:
       run: |
         set -euo pipefail
         tag="${GITHUB_REF_NAME#v}"
-        for project in NewLife.ML/NewLife.ML.csproj NewLife.ML.LightGbm/NewLife.ML.LightGbm.csproj; do
+        for project in NewLife.ML/NewLife.ML.csproj NewLife.ML.LightGbm/NewLife.ML.LightGbm.csproj NewLife.ML.Onnx/NewLife.ML.Onnx.csproj; do
           prefix=$(sed -n 's:.*<VersionPrefix>\(.*\)</VersionPrefix>.*:\1:p' "$project" | head -1)
           echo "$project VersionPrefix=$prefix"
           case "$tag" in
@@ -48,11 +48,13 @@ jobs:
       run: |
         dotnet restore NewLife.ML/NewLife.ML.csproj
         dotnet restore NewLife.ML.LightGbm/NewLife.ML.LightGbm.csproj
+        dotnet restore NewLife.ML.Onnx/NewLife.ML.Onnx.csproj
     - name: Pack
       # 先打包核心包，再打包适配包，保证适配包对核心包的依赖版本与本次发布一致
       run: |
         dotnet pack --no-restore --version-suffix ${{ env.VERSION }} -c Release -o out NewLife.ML/NewLife.ML.csproj
         dotnet pack --no-restore --version-suffix ${{ env.VERSION }} -c Release -o out NewLife.ML.LightGbm/NewLife.ML.LightGbm.csproj
+        dotnet pack --no-restore --version-suffix ${{ env.VERSION }} -c Release -o out NewLife.ML.Onnx/NewLife.ML.Onnx.csproj
     - name: Package consumer smoke
       # 下游只加 PackageReference 的端到端验证：从本地 out 目录装两个包、训练一个极小模型并预测，失败即不发包
       shell: bash
@@ -78,6 +80,7 @@ jobs:
         EOF
         cat > Program.cs <<'EOF'
         using NewLife.ML;
+        using NewLife.ML.Algorithms;
         using NewLife.ML.LightGbm;
 
         var frame = new MlFrame();
@@ -106,6 +109,12 @@ jobs:
         var prediction = trainer.Predict(sample);
         Console.WriteLine($"[smoke] Label={prediction.Label}, Scores={prediction.Scores.Length}");
         if (prediction.Label != 1) throw new InvalidOperationException("消费冒烟失败：预测结果不符合预期");
+
+        var regFrame = new MlFrame().AddColumn("X", [0.0, 1, 2, 3, 4]).AddColumn("Y", [1.0, 3, 5, 7, 9]);
+        var linear = new LinearRegressionTrainer();
+        var linearInfo = linear.Train(regFrame, "Y", new MlTrainerOptions { Task = MlTask.Regression, ValidationRatio = 0 });
+        Console.WriteLine($"[smoke] LinearR2={linearInfo.Metrics["R2"]:F3}");
+        if (linearInfo.Metrics["R2"] < 0.99) throw new InvalidOperationException("消费冒烟失败：线性回归结果不符合预期");
         Console.WriteLine("[smoke] OK");
         EOF
         dotnet add package NewLife.ML --version "$ver" >/dev/null
@@ -126,8 +135,7 @@ jobs:
     - name: Publish to NuGet.org
       id: nuget
       run: |
-        dotnet nuget push ./out/NewLife.ML.[0-9]*.nupkg --skip-duplicate --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY || secrets.nugetKey }}
-        dotnet nuget push ./out/NewLife.ML.LightGbm.*.nupkg --skip-duplicate --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY || secrets.nugetKey }}
+        dotnet nuget push ./out/*.nupkg --skip-duplicate --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY || secrets.nugetKey }}
     - name: Create GitHub Release
       id: release
       # 仅 tag 推送时创建；手工触发（master 无 tag）只发包

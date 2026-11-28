@@ -3,7 +3,7 @@ name: aot
 # AOT 兼容性：push / pull_request / 手动触发。
 #   - aot-analyzer：核心包 AOT/裁剪分析器 0 告警硬约束（net8.0/net10.0/net11.0）；
 #   - aot：linux-x64 NativeAOT 发布并运行 AotSmoke。
-# 适配包 NewLife.ML.LightGbm 依赖 LightGBM 原生库，不参与 NativeAOT 冒烟。
+# 适配包 NewLife.ML.LightGbm / NewLife.ML.Onnx 依赖原生库，不参与 NativeAOT 冒烟。
 
 on:
   push:

@@ -1,7 +1,7 @@
 name: test
 
 # 单元测试：push / pull_request / 手动触发。
-# 覆盖 linux-x64 与 win-x64 两类托管 runner，LightGBM 原生库在这两个平台均有官方二进制。
+# 覆盖 linux-x64 与 win-x64 两类托管 runner，LightGBM 与 ONNX Runtime 原生库在这两个平台均有官方二进制。
 # 测试工程在 Release 下多目标 net8.0/net10.0/net11.0，单次 dotnet test 即完成三个 TFM 的验证。
 # 本库单元测试为自包含测试（合成数据，无数据库/网络/外部服务依赖）。
 

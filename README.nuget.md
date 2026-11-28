@@ -16,10 +16,10 @@
 🌐 [简体中文](https://github.com/NewLifeX/NewLife.ML/blob/master/README.zh-CN.md) | [繁體中文](https://github.com/NewLifeX/NewLife.ML/blob/master/README.zh-TW.md) | [Español](https://github.com/NewLifeX/NewLife.ML/blob/master/README.es.md) | [Deutsch](https://github.com/NewLifeX/NewLife.ML/blob/master/README.de.md) | [日本語](https://github.com/NewLifeX/NewLife.ML/blob/master/README.ja.md) | [Français](https://github.com/NewLifeX/NewLife.ML/blob/master/README.fr.md) | [Português](https://github.com/NewLifeX/NewLife.ML/blob/master/README.pt.md) | [Русский](https://github.com/NewLifeX/NewLife.ML/blob/master/README.ru.md) | [한국어](https://github.com/NewLifeX/NewLife.ML/blob/master/README.ko.md) | [العربية](https://github.com/NewLifeX/NewLife.ML/blob/master/README.ar.md)
 <!-- lang:end -->
 
-Machine learning for .NET: turn database tables and event streams into deployable models for classification, regression, clustering, anomaly detection, forecasting and ranking — with a few lines of code.
+Machine learning for .NET: turn database tables and event streams into deployable models for classification, regression, multi-label, ranking, clustering, anomaly detection, forecasting and survival analysis — plus ONNX inference for external models, with a few lines of code.
 
 Source: https://github.com/NewLifeX/NewLife.ML  
-NuGet: `NewLife.ML` · `NewLife.ML.LightGbm`
+NuGet: `NewLife.ML` · `NewLife.ML.LightGbm` · `NewLife.ML.Onnx`
 
 - [Quick Start](#quick-start)
 - [Features](#features)
@@ -67,7 +67,7 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 
 ## Why NewLife.ML
 
-- **Six tasks, one contract**: classification, regression, clustering, anomaly detection, forecasting and ranking share the same frame, trainer contract, model container and scoring entry point.
+- **Nine task types, one contract**: binary, multiclass and multi-label classification, regression, ranking, clustering, anomaly detection, forecasting and survival analysis share the same frame, trainer contract, model container and scoring entry point.
 - **Four steps, no pipeline plumbing**: build a frame, train, score, save. No Schema, Estimator or Tensor in business code.
 - **Metadata travels with the model**: feature names, label names, version and metrics are stored inside the model file, so a reloaded model is self-describing.
 - **Algorithm behind a contract**: `IMlTrainer` and `IMlPredictor` keep LightGBM out of your code; swapping the engine does not touch callers.
@@ -151,16 +151,18 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 </details>
 
 <details>
-<summary><b>Roadmap</b> (planned)</summary>
+<summary><b>Capabilities</b> (all delivered)</summary>
 
 | Capability | What you get |
 | ---------- | ------------ |
-| Clustering | KMeans and DBSCAN with cluster centers and noise flags |
-| Anomaly detection | Isolation forest plus statistical baselines, including time-series anomalies |
-| Forecasting | Time-ordered splits, multi-step output, ARIMA/SSA and lag-feature GBDT |
-| Feature engineering | Missing values, encodings, scaling, binning and WOE/IV, saved with the model |
-| Explainability | Feature importance, partial dependence and per-row contributions |
-| Ranking | Learning-to-rank training with NDCG@K and MAP metrics |
+| Multi-label classification | One-vs-rest binary models with per-label thresholds and micro/macro metrics |
+| Ranking | Pointwise learning-to-rank with grouped splits, NDCG@K and MAP |
+| Clustering and PCA | KMeans, DBSCAN with noise flags, PCA with explained variance |
+| Anomaly detection | Isolation forest, 3σ/IQR rules, spike/drop/drift detection and PR-AUC |
+| Forecasting | Time-ordered splits, ARIMA(p,d,0), exponential smoothing, lag features and intervals |
+| Feature engineering | Missing values, encodings, scaling, binning and WOE/IV, replayed with the model |
+| Explainability | Permutation importance, partial dependence and occlusion contributions |
+| Survival analysis | Cox PH with censoring, C-index and Kaplan-Meier curves |
 | ONNX scoring | Reuse text, image, audio and deep models without training them in .NET |
 
 </details>

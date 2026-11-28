@@ -7,6 +7,7 @@ on:
     paths:
       - 'NewLife.ML/**'
       - 'NewLife.ML.LightGbm/**'
+      - 'NewLife.ML.Onnx/**'
   workflow_dispatch:
 
 # GitHub Packages 需要 packages: write，Trusted Publishing 需要 id-token: write
@@ -33,10 +34,12 @@ jobs:
       run: |
         dotnet restore NewLife.ML/NewLife.ML.csproj
         dotnet restore NewLife.ML.LightGbm/NewLife.ML.LightGbm.csproj
+        dotnet restore NewLife.ML.Onnx/NewLife.ML.Onnx.csproj
     - name: Pack
       run: |
         dotnet pack --no-restore --version-suffix $(date "+%Y.%m%d-beta%H%M") -c Release -o out NewLife.ML/NewLife.ML.csproj
         dotnet pack --no-restore --version-suffix $(date "+%Y.%m%d-beta%H%M") -c Release -o out NewLife.ML.LightGbm/NewLife.ML.LightGbm.csproj
+        dotnet pack --no-restore --version-suffix $(date "+%Y.%m%d-beta%H%M") -c Release -o out NewLife.ML.Onnx/NewLife.ML.Onnx.csproj
     - name: NuGet login (OIDC)
       id: nuget-login
       continue-on-error: true
@@ -45,7 +48,5 @@ jobs:
         user: BigStone
     - name: Publish
       run: |
-        dotnet nuget push ./out/NewLife.ML.[0-9]*.nupkg --skip-duplicate --source https://nuget.pkg.github.com/NewLifeX/index.json --api-key ${{ github.token }}
-        dotnet nuget push ./out/NewLife.ML.LightGbm.*.nupkg --skip-duplicate --source https://nuget.pkg.github.com/NewLifeX/index.json --api-key ${{ github.token }}
-        dotnet nuget push ./out/NewLife.ML.[0-9]*.nupkg --skip-duplicate --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY || secrets.nugetKey }}
-        dotnet nuget push ./out/NewLife.ML.LightGbm.*.nupkg --skip-duplicate --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY || secrets.nugetKey }}
+        dotnet nuget push ./out/*.nupkg --skip-duplicate --source https://nuget.pkg.github.com/NewLifeX/index.json --api-key ${{ github.token }}
+        dotnet nuget push ./out/*.nupkg --skip-duplicate --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY || secrets.nugetKey }}

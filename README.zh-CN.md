@@ -14,10 +14,10 @@
 🌐 [English](README.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Deutsch](README.de.md) | [日本語](README.ja.md) | [Français](README.fr.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 <!-- lang:end -->
 
-.NET 机器学习库：把数据库表与流水数据变成可部署的分类、回归、聚类、异常检测、时序预测与排序模型，业务代码只写四步。
+.NET 机器学习库：把数据库表与流水数据变成可部署的分类、回归、多标签、排序、聚类、异常检测、时序预测与生存分析模型，并通过 ONNX 复用外部训练成果，业务代码只写四步。
 
 源码：https://github.com/NewLifeX/NewLife.ML  
-NuGet：`NewLife.ML` · `NewLife.ML.LightGbm`
+NuGet：`NewLife.ML` · `NewLife.ML.LightGbm` · `NewLife.ML.Onnx`
 
 > ℹ️ 本中文版与 [English README](README.md) 同批维护；若两者内容不一致，以英文版为对外口径。
 
@@ -67,7 +67,7 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 
 ## 为什么选择 NewLife.ML
 
-- **六类任务一套契约**：分类、回归、聚类、异常检测、时序预测、排序共用同一个特征容器、训练契约、模型容器与评分入口。
+- **九类任务一套契约**：二分类、多分类、多标签、回归、排序、聚类、异常检测、时序预测与生存分析共用同一套特征容器、训练契约、模型容器与预测入口。
 - **四步出模型**：建表、训练、评分、保存，业务代码里不出现 Schema、Estimator、Tensor。
 - **元信息随模型走**：特征名、标签名、版本和指标都写进模型文件，换进程加载即可读懂模型。
 - **算法藏在契约后面**：`IMlTrainer` 与 `IMlPredictor` 让 LightGBM 远离业务代码，换引擎不改调用方。
@@ -151,16 +151,18 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 </details>
 
 <details>
-<summary><b>路线图</b>（规划中）</summary>
+<summary><b>能力清单</b>（已全部交付）</summary>
 
 | 能力 | 价值 |
 | ---- | ---- |
-| 聚类 | KMeans 与 DBSCAN，输出簇中心与噪声标记 |
-| 异常检测 | 孤立森林加统计规则基线，覆盖时序异常 |
-| 时序预测 | 按时间切分、多步输出、ARIMA/SSA 与滞后特征 GBDT |
-| 特征工程 | 缺失值、编码、缩放、分箱与 WOE/IV，随模型保存 |
-| 可解释 | 特征重要性、部分依赖与单样本贡献 |
-| 排序 | Learning-to-Rank 训练与 NDCG@K、MAP 指标 |
+| 多标签分类 | OvR 二分类器组合，每标签独立阈值与微/宏指标 |
+| 排序 | Pointwise 排序训练，分组切分与 NDCG@K、MAP |
+| 聚类与降维 | KMeans、DBSCAN（噪声标记）、PCA（解释方差比） |
+| 异常检测 | 孤立森林、3σ/IQR、突增突降与漂移，PR-AUC 评估 |
+| 时序预测 | 按时间切分、ARIMA(p,d,0)、指数平滑、滞后特征与预测区间 |
+| 特征工程 | 缺失值、编码、缩放、分箱、WOE/IV，随模型保存并自动重放 |
+| 可解释 | 置换重要性、部分依赖、遮挡法单样本贡献 |
+| 生存分析 | Cox PH 处理删失样本，C-index 与 KM 曲线 |
 | ONNX 推理 | 复用文本、图像、音频与深度模型，不在 .NET 内训练 |
 
 </details>
