@@ -163,6 +163,11 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 | Análisis de supervivencia | Cox PH con censura, C-index y curvas de Kaplan-Meier |
 | Puntuación ONNX | Reutiliza modelos de texto, imagen, audio y profundos sin entrenarlos en .NET |
 | Mapeo de entidades | Listas de entidades/POCO a `MlFrame` con predicciones escritas de vuelta |
+| Acceso y perfilado de datos | Importación de DataTable, IDataReader y CSV, inferencia de tipos con codificación automática y perfil de salud de datos para faltantes, atípicos, duplicados y fuga |
+| Fiabilidad del entrenamiento | Divisiones aleatorias, estratificadas, por grupos y temporales; pesos de muestra y clase; parada temprana; comparación con línea base; progreso y cancelación; verificación de huella; búsqueda en rejilla y aleatoria |
+| Evaluación y decisiones | Calibración de probabilidades, selección de umbral, curvas ROC/PR/Lift/calibración, métricas por grupo con intervalos de confianza, KS/Gini/Lift e intervalos de regresión |
+| Monitoreo y gobernanza | Deriva de características y predicciones (PSI/KS/Wasserstein), tendencias de deterioro, fichas de modelo, comparación de modelos, índice/comparación/rollback de versiones y verificación SHA256 |
+| Pronóstico y entrega | Pronóstico por panel, descomposición STL, puntos de cambio, orden ARIMA automático, intervalos de residuos, sugerencias contrafactuales, exportación de scorecard y LambdaRank |
 
 </details>
 

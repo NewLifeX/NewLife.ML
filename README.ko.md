@@ -163,6 +163,11 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 | 생존 분석 | 중도절단을 처리하는 Cox PH, C-index, Kaplan-Meier 곡선 |
 | ONNX 추론 | 텍스트·이미지·오디오·딥러닝 모델을 .NET에서 학습하지 않고 재사용 |
 | 엔티티 매핑 | 엔티티/POCO 목록을 `MlFrame`으로 변환하고 예측 결과를 기록 |
+| 데이터 수집과 진단 | DataTable·IDataReader·CSV 가져오기, 유형 추론과 자동 인코딩, 결측·이상치·중복·누수 데이터 진단 |
+| 학습 신뢰성 | 무작위/층화/그룹/시간 분할, 샘플·클래스 가중치, 조기 종료, 기준선 비교, 진행과 취소, 지문 검증, 그리드/랜덤 탐색 |
+| 평가와 의사결정 | 확률 보정, 임계값 선택, ROC/PR/Lift/보정 곡선, 신뢰구간 포함 그룹 평가, KS/Gini/Lift, 회귀 구간 |
+| 모니터링과 거버넌스 | 특징·예측 드리프트(PSI/KS/Wasserstein), 성능 저하 추세, 모델 카드, 모델 비교, 버전 인덱스/비교/롤백, SHA256 검증 |
+| 예측과 전달 | 패널 예측, STL 분해, 변화점, ARIMA 자동 차수, 잔차 구간, 반사실 제안, 스코어카드 내보내기, LambdaRank |
 
 </details>
 

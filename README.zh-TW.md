@@ -163,6 +163,11 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 | 生存分析 | Cox PH 處理刪失樣本，C-index 與 KM 曲線 |
 | ONNX 推理 | 復用文字、圖像、音訊與深度模型，不在 .NET 內訓練 |
 | 實體映射 | 實體/POCO 列表轉 `MlFrame` 並回寫預測 |
+| 資料接入與體檢 | DataTable、IDataReader、CSV 匯入，型別推斷與自動編碼，以及缺失/異常/重複/洩漏的資料體檢 |
+| 訓練可信度 | 隨機/分層/分組/時間切分、樣本與類別權重、早停、基線對比、進度與取消、指紋核對、網格/隨機搜尋 |
+| 評估與決策 | 機率校準、閾值選擇、ROC/PR/Lift/校準曲線、帶信賴區間的分群評估、KS/Gini/Lift 與回歸區間 |
+| 監控與治理 | 特徵與預測漂移（PSI/KS/Wasserstein）、衰減趨勢、模型卡、模型對比、版本索引/對比/回滾與 SHA256 檔案校驗 |
+| 時序與交付 | 面板預測、STL 分解、變化點、ARIMA 自動定階、殘差區間、反事實建議、評分卡匯出與 LambdaRank |
 
 </details>
 
