@@ -129,7 +129,8 @@ public static class MlGridSearch
                     entry.Metrics = info.Metrics;
                 }
 
-                entry.Score = entry.Metrics.TryGetValue(primary, out var score) ? score : 0;
+                if (entry.Metrics.TryGetValue(primary, out var score)) entry.Score = score;
+                else entry.Error = $"指标[{primary}]不存在";
             }
             catch (Exception ex)
             {
