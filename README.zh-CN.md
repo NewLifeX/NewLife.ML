@@ -1,4 +1,4 @@
-# NewLife.ML - .NET 表格机器学习库
+# NewLife.ML - .NET 机器学习库
 
 ![GitHub top language](https://img.shields.io/github/languages/top/newlifex/NewLife.ML?logo=github)
 ![GitHub License](https://img.shields.io/github/license/NewLifeX/NewLife.ML?logo=github)
@@ -14,7 +14,7 @@
 🌐 [English](README.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Deutsch](README.de.md) | [日本語](README.ja.md) | [Français](README.fr.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 <!-- lang:end -->
 
-.NET 表格机器学习库：把数据库表和 Excel 表变成可部署的预测与分类模型，业务代码只写四步。
+.NET 机器学习库：把数据库表与流水数据变成可部署的分类、回归、聚类、异常检测、时序预测与排序模型，业务代码只写四步。
 
 源码：https://github.com/NewLifeX/NewLife.ML  
 NuGet：`NewLife.ML` · `NewLife.ML.LightGbm`
@@ -67,10 +67,12 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 
 ## 为什么选择 NewLife.ML
 
+- **六类任务一套契约**：分类、回归、聚类、异常检测、时序预测、排序共用同一个特征容器、训练契约、模型容器与评分入口。
 - **四步出模型**：建表、训练、评分、保存，业务代码里不出现 Schema、Estimator、Tensor。
 - **元信息随模型走**：特征名、标签名、版本和指标都写进模型文件，换进程加载即可读懂模型。
 - **算法藏在契约后面**：`IMlTrainer` 与 `IMlPredictor` 让 LightGBM 远离业务代码，换引擎不改调用方。
-- **核心零依赖**：`NewLife.ML` 只依赖 NewLife.Core，从 .NET Framework 4.6.1 到 .NET 11 都能跑；LightGBM 原生库只出现在适配包里。
+- **核心零依赖**：`NewLife.ML` 只依赖 NewLife.Core，从 .NET Framework 4.6.1 到 .NET 11 都能跑；原生库只出现在适配包里。
+- **结构化优先，其余走 ONNX**：表格与流水在进程内训练；文本、图像、音频与深度模型通过 ONNX 适配包复用。
 
 ## 主要功能
 
@@ -148,6 +150,21 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 
 </details>
 
+<details>
+<summary><b>路线图</b>（规划中）</summary>
+
+| 能力 | 价值 |
+| ---- | ---- |
+| 聚类 | KMeans 与 DBSCAN，输出簇中心与噪声标记 |
+| 异常检测 | 孤立森林加统计规则基线，覆盖时序异常 |
+| 时序预测 | 按时间切分、多步输出、ARIMA/SSA 与滞后特征 GBDT |
+| 特征工程 | 缺失值、编码、缩放、分箱与 WOE/IV，随模型保存 |
+| 可解释 | 特征重要性、部分依赖与单样本贡献 |
+| 排序 | Learning-to-Rank 训练与 NDCG@K、MAP 指标 |
+| ONNX 推理 | 复用文本、图像、音频与深度模型，不在 .NET 内训练 |
+
+</details>
+
 ## 生态版图
 
 NewLife 生态按依赖分层，各项目独立版本、独立发版。下面的版图在所有 NewLife 仓库中逐字一致；每个项目链接到代码仓库与主 NuGet 包。
@@ -214,9 +231,10 @@ NewLife 生态按依赖分层，各项目独立版本、独立发版。下面的
 | 文档 | 说明 |
 | --- | --- |
 | [需求文档](Doc/需求文档.md) | 愿景、目标与模块划分 |
-| [模块清单](Doc/模块清单.md) | 33 个功能点，按实现/测试/注释三维追踪 |
+| [模型全景](Doc/模型全景与选型.md) | 任务、算法、做与不做，以及文本/图像/语音/ONNX 场景 |
+| [模块清单](Doc/模块清单.md) | 功能点按实现/测试/注释三维追踪 |
 | [架构设计](Doc/架构设计.md) | 分层、训练与预测流程、设计决策 |
-| [竞品分析](Doc/竞品分析.md) | 与 ML.NET、LightGBM.NET、ONNX Runtime 等对比 |
+| [竞品分析](Doc/竞品分析.md) | 与 ML.NET、Accord.NET、SharpLearning、LightGBM 绑定、ONNX Runtime 及跨语言参照系对比 |
 | [变更记录](Doc/ChangeLog.md) | 正式发版记录 |
 | [MLDemo 示例](Samples/MLDemo) | 可运行示例：合成鸢尾花分类与线性回归 |
 

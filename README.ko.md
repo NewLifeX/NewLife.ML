@@ -1,4 +1,4 @@
-# NewLife.ML - .NET용 정형 데이터 머신러닝
+# NewLife.ML - .NET용 머신러닝
 
 ![GitHub top language](https://img.shields.io/github/languages/top/newlifex/NewLife.ML?logo=github)
 ![GitHub License](https://img.shields.io/github/license/NewLifeX/NewLife.ML?logo=github)
@@ -14,7 +14,7 @@
 🌐 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Deutsch](README.de.md) | [日本語](README.ja.md) | [Français](README.fr.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [العربية](README.ar.md)
 <!-- lang:end -->
 
-.NET용 정형 데이터 머신러닝: 데이터베이스 테이블과 Excel 시트를 몇 줄의 코드로 배포 가능한 예측 및 분류 모델로 바꿉니다.
+.NET용 머신러닝: 데이터베이스 테이블과 이벤트 스트림을 몇 줄의 코드로 분류, 회귀, 군집화, 이상 탐지, 시계열 예측, 순위 모델로 바꿉니다.
 
 출처: https://github.com/NewLifeX/NewLife.ML  
 NuGet: `NewLife.ML` · `NewLife.ML.LightGbm`

@@ -1,4 +1,4 @@
-# NewLife.ML - Aprendizado de máquina tabular para .NET
+# NewLife.ML - Aprendizado de máquina para .NET
 
 ![GitHub top language](https://img.shields.io/github/languages/top/newlifex/NewLife.ML?logo=github)
 ![GitHub License](https://img.shields.io/github/license/NewLifeX/NewLife.ML?logo=github)
@@ -14,7 +14,7 @@
 🌐 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Deutsch](README.de.md) | [日本語](README.ja.md) | [Français](README.fr.md) | [Русский](README.ru.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 <!-- lang:end -->
 
-Aprendizado de máquina tabular para .NET: transforme tabelas de banco de dados e planilhas Excel em modelos de previsão e classificação implantáveis com poucas linhas de código.
+Aprendizado de máquina para .NET: transforme tabelas de banco de dados e fluxos de eventos em modelos implantáveis de classificação, regressão, agrupamento, detecção de anomalias, previsão e ranking com poucas linhas de código.
 
 Fonte: https://github.com/NewLifeX/NewLife.ML  
 NuGet: `NewLife.ML` · `NewLife.ML.LightGbm`

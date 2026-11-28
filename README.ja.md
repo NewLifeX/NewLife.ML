@@ -1,4 +1,4 @@
-# NewLife.ML - .NET 向け表形式機械学習ライブラリ
+# NewLife.ML - .NET 向け機械学習ライブラリ
 
 ![GitHub top language](https://img.shields.io/github/languages/top/newlifex/NewLife.ML?logo=github)
 ![GitHub License](https://img.shields.io/github/license/NewLifeX/NewLife.ML?logo=github)
@@ -14,7 +14,7 @@
 🌐 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Deutsch](README.de.md) | [Français](README.fr.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 <!-- lang:end -->
 
-.NET 向けの表形式機械学習ライブラリ：データベースのテーブルや Excel シートを、数行のコードでデプロイ可能な予測・分類モデルに変換します。
+.NET 向け機械学習ライブラリ：データベースのテーブルやイベントストリームを、数行のコードで分類・回帰・クラスタリング・異常検知・時系列予測・ランキングのモデルに変換します。
 
 ソース: https://github.com/NewLifeX/NewLife.ML  
 NuGet: `NewLife.ML` · `NewLife.ML.LightGbm`

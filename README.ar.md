@@ -1,4 +1,4 @@
-# NewLife.ML - التعلم الآلي الجدولي لـ .NET
+# NewLife.ML - التعلم الآلي لـ .NET
 
 ![GitHub top language](https://img.shields.io/github/languages/top/newlifex/NewLife.ML?logo=github)
 ![GitHub License](https://img.shields.io/github/license/NewLifeX/NewLife.ML?logo=github)
@@ -14,7 +14,7 @@
 🌐 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Deutsch](README.de.md) | [日本語](README.ja.md) | [Français](README.fr.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [한국어](README.ko.md)
 <!-- lang:end -->
 
-تعلّم آلي جدولي لـ .NET: حوّل جداول قواعد البيانات وأوراق Excel إلى نماذج تنبؤ وتصنيف قابلة للنشر ببضعة أسطر من التعليمات البرمجية.
+تعلّم آلي لـ .NET: حوّل جداول قواعد البيانات وبيانات التدفق إلى نماذج قابلة للنشر للتصنيف والانحدار والتجميع وكشف الشذوذ والتنبؤ الزمني والترتيب، ببضعة أسطر من التعليمات البرمجية.
 
 المصدر: https://github.com/NewLifeX/NewLife.ML  
 NuGet: `NewLife.ML` · `NewLife.ML.LightGbm`

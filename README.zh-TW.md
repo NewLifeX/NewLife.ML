@@ -1,4 +1,4 @@
-# NewLife.ML - .NET 表格機器學習庫
+# NewLife.ML - .NET 機器學習庫
 
 ![GitHub top language](https://img.shields.io/github/languages/top/newlifex/NewLife.ML?logo=github)
 ![GitHub License](https://img.shields.io/github/license/NewLifeX/NewLife.ML?logo=github)
@@ -14,7 +14,7 @@
 🌐 [English](README.md) | [简体中文](README.zh-CN.md) | [Español](README.es.md) | [Deutsch](README.de.md) | [日本語](README.ja.md) | [Français](README.fr.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 <!-- lang:end -->
 
-.NET 表格機器學習庫：把資料庫資料表和 Excel 表變成可部署的預測與分類模型，業務程式碼只寫四步。
+.NET 機器學習庫：把資料庫資料表與事件流變成可部署的分類、迴歸、聚類、異常偵測、時序預測與排序模型，業務程式碼只寫四步。
 
 原始碼：https://github.com/NewLifeX/NewLife.ML  
 NuGet：`NewLife.ML` · `NewLife.ML.LightGbm`

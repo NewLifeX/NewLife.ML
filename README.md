@@ -1,4 +1,4 @@
-# NewLife.ML - Tabular Machine Learning for .NET
+# NewLife.ML - Machine Learning for .NET
 
 ![GitHub top language](https://img.shields.io/github/languages/top/newlifex/NewLife.ML?logo=github)
 ![GitHub License](https://img.shields.io/github/license/NewLifeX/NewLife.ML?logo=github)
@@ -14,7 +14,7 @@
 🌐 [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Deutsch](README.de.md) | [日本語](README.ja.md) | [Français](README.fr.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 <!-- lang:end -->
 
-Tabular machine learning for .NET: turn database tables and Excel sheets into deployable prediction and classification models with a few lines of code.
+Machine learning for .NET: turn database tables and event streams into deployable models for classification, regression, clustering, anomaly detection, forecasting and ranking — with a few lines of code.
 
 Source: https://github.com/NewLifeX/NewLife.ML  
 NuGet: `NewLife.ML` · `NewLife.ML.LightGbm`
@@ -65,10 +65,12 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 
 ## Why NewLife.ML
 
+- **Six tasks, one contract**: classification, regression, clustering, anomaly detection, forecasting and ranking share the same frame, trainer contract, model container and scoring entry point.
 - **Four steps, no pipeline plumbing**: build a frame, train, score, save. No Schema, Estimator or Tensor in business code.
 - **Metadata travels with the model**: feature names, label names, version and metrics are stored inside the model file, so a reloaded model is self-describing.
 - **Algorithm behind a contract**: `IMlTrainer` and `IMlPredictor` keep LightGBM out of your code; swapping the engine does not touch callers.
-- **Zero-dependency core**: `NewLife.ML` depends only on NewLife.Core and runs from .NET Framework 4.6.1 up to .NET 11; the native LightGBM library lives only in the adapter package.
+- **Zero-dependency core**: `NewLife.ML` depends only on NewLife.Core and runs from .NET Framework 4.6.1 up to .NET 11; native libraries live only in adapter packages.
+- **Structured first, ONNX for the rest**: tabular and time-series data is trained in-process; text, image, audio and deep models are reused through the ONNX adapter.
 
 ## Features
 
@@ -146,6 +148,21 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 
 </details>
 
+<details>
+<summary><b>Roadmap</b> (planned)</summary>
+
+| Capability | What you get |
+| ---------- | ------------ |
+| Clustering | KMeans and DBSCAN with cluster centers and noise flags |
+| Anomaly detection | Isolation forest plus statistical baselines, including time-series anomalies |
+| Forecasting | Time-ordered splits, multi-step output, ARIMA/SSA and lag-feature GBDT |
+| Feature engineering | Missing values, encodings, scaling, binning and WOE/IV, saved with the model |
+| Explainability | Feature importance, partial dependence and per-row contributions |
+| Ranking | Learning-to-rank training with NDCG@K and MAP metrics |
+| ONNX scoring | Reuse text, image, audio and deep models without training them in .NET |
+
+</details>
+
 ## Ecosystem Map
 
 NewLife is a layered ecosystem of independently versioned open-source projects. The map below is shared verbatim by every NewLife repository; each project links to its repository and its primary NuGet package.
@@ -212,9 +229,10 @@ NewLife is a layered ecosystem of independently versioned open-source projects. 
 | Document | Description |
 | --- | --- |
 | [Requirements](Doc/需求文档.md) | Vision, goals and module breakdown |
-| [Feature List](Doc/模块清单.md) | 33 features tracked across implementation, testing and comments |
+| [Model Landscape](Doc/模型全景与选型.md) | Tasks, algorithms, adoption decisions and ONNX scenarios |
+| [Feature List](Doc/模块清单.md) | Features tracked across implementation, testing and comments |
 | [Architecture](Doc/架构设计.md) | Layers, training and scoring flows, design decisions |
-| [Competitive Analysis](Doc/竞品分析.md) | Comparison with ML.NET, LightGBM.NET, ONNX Runtime and others |
+| [Competitive Analysis](Doc/竞品分析.md) | Comparison with ML.NET, Accord.NET, SharpLearning, LightGBM bindings, ONNX Runtime and cross-language baselines |
 | [Change Log](Doc/ChangeLog.md) | Release history |
 | [MLDemo](Samples/MLDemo) | Runnable sample: synthetic iris classification and linear regression |
 

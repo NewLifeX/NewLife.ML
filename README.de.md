@@ -1,4 +1,4 @@
-# NewLife.ML - Tabellarisches Machine Learning für .NET
+# NewLife.ML - Machine Learning für .NET
 
 ![GitHub top language](https://img.shields.io/github/languages/top/newlifex/NewLife.ML?logo=github)
 ![GitHub License](https://img.shields.io/github/license/NewLifeX/NewLife.ML?logo=github)
@@ -14,7 +14,7 @@
 🌐 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [日本語](README.ja.md) | [Français](README.fr.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 <!-- lang:end -->
 
-Tabellarisches Machine Learning für .NET: Verwandeln Sie Datenbanktabellen und Excel-Tabellen mit wenigen Codezeilen in einsatzbereite Prognose- und Klassifikationsmodelle.
+Machine Learning für .NET: Verwandeln Sie Datenbanktabellen und Ereignisströme mit wenigen Codezeilen in einsatzbereite Modelle für Klassifikation, Regression, Clustering, Anomalieerkennung, Prognose und Ranking.
 
 Quelle: https://github.com/NewLifeX/NewLife.ML  
 NuGet: `NewLife.ML` · `NewLife.ML.LightGbm`

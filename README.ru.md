@@ -1,4 +1,4 @@
-# NewLife.ML - табличное машинное обучение для .NET
+# NewLife.ML - машинное обучение для .NET
 
 ![GitHub top language](https://img.shields.io/github/languages/top/newlifex/NewLife.ML?logo=github)
 ![GitHub License](https://img.shields.io/github/license/NewLifeX/NewLife.ML?logo=github)
@@ -14,7 +14,7 @@
 🌐 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Deutsch](README.de.md) | [日本語](README.ja.md) | [Français](README.fr.md) | [Português](README.pt.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 <!-- lang:end -->
 
-Табличное машинное обучение для .NET: превращайте таблицы баз данных и листы Excel в готовые к развёртыванию модели прогнозирования и классификации несколькими строками кода.
+Машинное обучение для .NET: превращайте таблицы баз данных и потоки событий в готовые к развёртыванию модели классификации, регрессии, кластеризации, обнаружения аномалий, прогнозирования и ранжирования несколькими строками кода.
 
 Источник: https://github.com/NewLifeX/NewLife.ML  
 NuGet: `NewLife.ML` · `NewLife.ML.LightGbm`

@@ -1,4 +1,4 @@
-# NewLife.ML - Apprentissage automatique tabulaire pour .NET
+# NewLife.ML - Apprentissage automatique pour .NET
 
 ![GitHub top language](https://img.shields.io/github/languages/top/newlifex/NewLife.ML?logo=github)
 ![GitHub License](https://img.shields.io/github/license/NewLifeX/NewLife.ML?logo=github)
@@ -14,7 +14,7 @@
 🌐 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Deutsch](README.de.md) | [日本語](README.ja.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 <!-- lang:end -->
 
-Apprentissage automatique tabulaire pour .NET : transformez des tables de base de données et des feuilles Excel en modèles de prédiction et de classification déployables avec quelques lignes de code.
+Apprentissage automatique pour .NET : transformez des tables de base de données et des flux d'événements en modèles déployables de classification, régression, regroupement, détection d'anomalies, prévision et classement avec quelques lignes de code.
 
 Source : https://github.com/NewLifeX/NewLife.ML  
 NuGet : `NewLife.ML` · `NewLife.ML.LightGbm`
