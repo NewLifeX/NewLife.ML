@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>AotSmoke</AssemblyName>
+    <RootNamespace>AotSmoke</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <PublishAot>true</PublishAot>
+    <!-- 不变全球化：避免 NativeAOT/QEMU 环境下 ICU 依赖，保证最简部署路径可用 -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <InvariantTimezone>true</InvariantTimezone>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 只引用核心包：LightGBM 依赖原生库，不参与 NativeAOT 冒烟 -->
+    <ProjectReference Include="..\NewLife.ML\NewLife.ML.csproj" />
+  </ItemGroup>
+</Project>
