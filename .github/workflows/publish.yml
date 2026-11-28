@@ -43,7 +43,13 @@ jobs:
           esac
         done
     - name: Get Version
-      run: echo "VERSION=$(date '+%Y.%m%d')" >> "$GITHUB_ENV"
+      # tag 发布时直接采用标签日期段，避免跨日运行导致包版本与标签不一致；手工触发用当天日期
+      run: |
+        if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+        else
+          echo "VERSION=$(date '+%Y.%m%d')" >> "$GITHUB_ENV"
+        fi
     - name: Restore
       run: |
         dotnet restore NewLife.ML/NewLife.ML.csproj
@@ -150,6 +156,12 @@ jobs:
       id: nuget
       run: |
         dotnet nuget push ./out/*.nupkg --skip-duplicate --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY || secrets.nugetKey }}
+    - name: Publish symbols to NuGet.org
+      id: symbols
+      # 符号包单独推送；失败只告警，不影响已完成的包发布
+      continue-on-error: true
+      run: |
+        dotnet nuget push ./out/*.snupkg --skip-duplicate --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY || secrets.nugetKey }}
     - name: Create GitHub Release
       id: release
       # 仅 tag 推送时创建；手工触发（master 无 tag）只发包
@@ -203,6 +215,7 @@ jobs:
           echo '| --- | --- |'
           echo "| GitHub Packages | ${{ steps.ghpackages.outcome }} |"
           echo "| NuGet.org | ${{ steps.nuget.outcome }} |"
+          echo "| NuGet.org symbols | ${{ steps.symbols.outcome }} |"
           echo "| GitHub Release | ${{ steps.release.outcome }} |"
           echo ''
           echo '> GitHub Release 仅 tag 推送时创建；手工触发只发包。'
