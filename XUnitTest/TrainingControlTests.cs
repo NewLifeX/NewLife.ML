@@ -193,6 +193,10 @@ public class TrainingControlTests
 
         Assert.True(info.Metrics.ContainsKey("AUC"));
         Assert.True(info.Metrics.ContainsKey("Baseline_Accuracy"));
+
+        // 训练时带权重列，预测时不带权重列也应正常
+        var predictions = trainer.PredictBatch(frame);
+        Assert.Equal(frame.RowCount, predictions.Count);
     }
 
     [Fact]
