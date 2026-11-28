@@ -40,8 +40,8 @@ public class MlTimeSeriesFeatureOptions
 
 /// <summary>时序特征工厂</summary>
 /// <remarks>
-/// 单指标预测需要把序列转成监督表格。本类按时间排序后生成滞后、滑窗统计、差分、比例与日历特征，
-/// 输出可直接交给表格模型训练；支持按门店、设备等分组列分别计算，避免跨序列串值。
+/// 单指标预测需要把序列转成监督表格。本类按时间排序后生成滞后、滑窗统计、差分、比例与日历特征
+/// （星期、月、日、周末、月初与月末），输出可直接交给表格模型训练；支持按门店、设备等分组列分别计算，避免跨序列串值。
 /// </remarks>
 /// <example>
 /// <code>
@@ -92,6 +92,8 @@ public static class MlTimeSeriesFeatures
         var month = Fill(frame.RowCount, Double.NaN);
         var day = Fill(frame.RowCount, Double.NaN);
         var isWeekend = Fill(frame.RowCount, Double.NaN);
+        var isMonthStart = Fill(frame.RowCount, Double.NaN);
+        var isMonthEnd = Fill(frame.RowCount, Double.NaN);
 
         foreach (var rows in GroupRows(frame, groupColumn))
         {
@@ -157,6 +159,8 @@ public static class MlTimeSeriesFeatures
                     month[row] = time.Month;
                     day[row] = time.Day;
                     isWeekend[row] = time.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? 1 : 0;
+                    isMonthStart[row] = time.Day == 1 ? 1 : 0;
+                    isMonthEnd[row] = time.Day == DateTime.DaysInMonth(time.Year, time.Month) ? 1 : 0;
                 }
             }
         }
@@ -177,6 +181,8 @@ public static class MlTimeSeriesFeatures
             result.AddColumn($"{timeColumn}_month", month);
             result.AddColumn($"{timeColumn}_day", day);
             result.AddColumn($"{timeColumn}_isweekend", isWeekend);
+            result.AddColumn($"{timeColumn}_ismonthstart", isMonthStart);
+            result.AddColumn($"{timeColumn}_ismonthend", isMonthEnd);
         }
 
         return result;

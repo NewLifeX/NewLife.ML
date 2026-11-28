@@ -120,11 +120,55 @@ public static class MlChangePointDetector
 
     private static (Double Score, Double Before, Double After) SlopeScore(Double[] values, Int32 start1, Int32 end1, Int32 start2, Int32 end2)
     {
-        var slope1 = Slope(values, start1, end1);
-        var slope2 = Slope(values, start2, end2);
-        var scale = Math.Max(1e-12, Math.Max(Math.Abs(slope1), Math.Abs(slope2)));
+        var (slope1, intercept1) = FitLine(values, start1, end1);
+        var (slope2, intercept2) = FitLine(values, start2, end2);
+        var difference = Math.Abs(slope2 - slope1);
+        var scale = Math.Max(1D, Math.Max(Math.Abs(slope1), Math.Abs(slope2)));
+        if (difference < 1e-10 * scale) return (0, slope1, slope2);
 
-        return (Math.Abs(slope2 - slope1) / scale, slope1, slope2);
+        var standardError1 = SlopeStandardError(values, start1, end1, slope1, intercept1);
+        var standardError2 = SlopeStandardError(values, start2, end2, slope2, intercept2);
+        var standardError = Math.Sqrt(standardError1 * standardError1 + standardError2 * standardError2);
+
+        return (difference / Math.Max(1e-12, standardError), slope1, slope2);
+    }
+
+    private static (Double Slope, Double Intercept) FitLine(Double[] values, Int32 start, Int32 end)
+    {
+        var count = end - start + 1;
+        if (count < 2) return (0, count > 0 ? values[start] : 0);
+
+        var meanX = (count - 1) / 2D;
+        var meanY = Mean(values, start, end);
+        var covariance = 0D;
+        var variance = 0D;
+        for (var i = 0; i < count; i++)
+        {
+            var x = i - meanX;
+            covariance += x * (values[start + i] - meanY);
+            variance += x * x;
+        }
+
+        var slope = variance > 1e-12 ? covariance / variance : 0;
+        return (slope, meanY - slope * meanX);
+    }
+
+    private static Double SlopeStandardError(Double[] values, Int32 start, Int32 end, Double slope, Double intercept)
+    {
+        var count = end - start + 1;
+        if (count <= 2) return 0;
+
+        var sse = 0D;
+        for (var i = 0; i < count; i++)
+        {
+            var residual = values[start + i] - (intercept + slope * i);
+            sse += residual * residual;
+        }
+
+        var sxx = count * ((Double)count * count - 1) / 12;
+        if (sxx <= 1e-12) return 0;
+
+        return Math.Sqrt(Math.Max(0, sse / (count - 2) / sxx));
     }
 
     private static Double Mean(Double[] values, Int32 start, Int32 end)
@@ -150,22 +194,4 @@ public static class MlChangePointDetector
         return sum / (count - 1);
     }
 
-    private static Double Slope(Double[] values, Int32 start, Int32 end)
-    {
-        var count = end - start + 1;
-        if (count < 2) return 0;
-
-        var meanX = (count - 1) / 2D;
-        var meanY = Mean(values, start, end);
-        var covariance = 0D;
-        var variance = 0D;
-        for (var i = 0; i < count; i++)
-        {
-            var x = i - meanX;
-            covariance += x * (values[start + i] - meanY);
-            variance += x * x;
-        }
-
-        return variance > 1e-12 ? covariance / variance : 0;
-    }
 }

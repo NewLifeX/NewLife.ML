@@ -39,6 +39,36 @@ public class ForecastEnhancementTests
     }
 
     [Fact]
+    [DisplayName("变化点检测识别斜率变化")]
+    public void ChangePoint_DetectsSlopeShift()
+    {
+        var values = new Double[80];
+        for (var i = 0; i < values.Length; i++)
+        {
+            var noise = 0.05 * Math.Sin(i * 1.7);
+            values[i] = i < 40 ? i + noise : 40 - (i - 40) * 0.5 + noise;
+        }
+
+        var points = MlChangePointDetector.Detect(values, minSegment: 5, threshold: 3);
+
+        Assert.Contains(points, p => p.Kind == MlChangePointKind.Slope && Math.Abs(p.Index - 40) <= 2);
+        var slope = points.First(p => p.Kind == MlChangePointKind.Slope);
+        Assert.True(slope.After < slope.Before);
+    }
+
+    [Fact]
+    [DisplayName("纯线性趋势不产生斜率变化点")]
+    public void ChangePoint_LinearTrendStable()
+    {
+        var values = new Double[60];
+        for (var i = 0; i < values.Length; i++) values[i] = i * 0.8 + 3;
+
+        var points = MlChangePointDetector.Detect(values, minSegment: 5, threshold: 3);
+
+        Assert.DoesNotContain(points, p => p.Kind == MlChangePointKind.Slope);
+    }
+
+    [Fact]
     [DisplayName("ARIMA自动定阶识别一阶自回归")]
     public void ArimaOrder_SelectsArOne()
     {

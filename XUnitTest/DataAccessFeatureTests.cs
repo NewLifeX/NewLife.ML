@@ -124,6 +124,60 @@ public class DataAccessFeatureTests
     }
 
     [Fact]
+    [DisplayName("特征选择支持按重要性递归消除")]
+    public void FeatureSelector_RecursiveElimination()
+    {
+        var frame = new MlFrame();
+        var rows = 120;
+        var a = new Double[rows];
+        var b = new Double[rows];
+        var c = new Double[rows];
+        var d = new Double[rows];
+        var label = new Double[rows];
+        for (var i = 0; i < rows; i++)
+        {
+            a[i] = i % 7;
+            b[i] = i * 3 % 11;
+            c[i] = i * 5 % 13;
+            d[i] = i * 7 % 17;
+            label[i] = i % 2;
+        }
+        frame.AddColumn("A", a);
+        frame.AddColumn("B", b);
+        frame.AddColumn("C", c);
+        frame.AddColumn("D", d);
+        frame.AddColumn("Y", label);
+
+        var calls = 0;
+        var options = new MlFeatureSelectorOptions
+        {
+            MaxFeatures = 2,
+            RecursiveElimination = true,
+            Importance = (_, features, _) =>
+            {
+                calls++;
+                var scores = new Double[features.Length];
+                for (var i = 0; i < features.Length; i++)
+                {
+                    scores[i] = features[i] switch
+                    {
+                        "A" => 10,
+                        "B" => 5,
+                        "C" => 1,
+                        _ => 0.1,
+                    };
+                }
+                return scores;
+            },
+        };
+
+        var selected = MlFeatureSelector.Select(frame, "Y", options);
+
+        Assert.Equal(new[] { "A", "B" }, selected);
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
     [DisplayName("频次编码与哈希编码输出有效值")]
     public void Pipeline_FrequencyAndHash()
     {
@@ -147,7 +201,7 @@ public class DataAccessFeatureTests
         var sales = new Double[10];
         for (var i = 0; i < 10; i++)
         {
-            day[i] = i + 1;
+            day[i] = i;
             sales[i] = i + 1;
         }
         frame.AddColumn("Day", day);
@@ -157,18 +211,23 @@ public class DataAccessFeatureTests
         {
             Lags = [1],
             Windows = [2],
+            TimeKind = MlTimeKind.EpochDays,
         });
 
         Assert.Contains("Sales_lag1", result.ColumnNames);
         Assert.Contains("Sales_mean2", result.ColumnNames);
         Assert.Contains("Sales_diff1", result.ColumnNames);
         Assert.Contains("Day_dow", result.ColumnNames);
+        Assert.Contains("Day_ismonthstart", result.ColumnNames);
+        Assert.Contains("Day_ismonthend", result.ColumnNames);
 
         Assert.True(Double.IsNaN(result.GetColumn("Sales_lag1")[0]));
         Assert.Equal(1, result.GetColumn("Sales_lag1")[1]);
         Assert.Equal(1.5, result.GetColumn("Sales_mean2")[2], 6);
         Assert.Equal(1, result.GetColumn("Sales_diff1")[1], 6);
         Assert.False(Double.IsNaN(result.GetColumn("Day_dow")[0]));
+        Assert.Equal(1, result.GetColumn("Day_ismonthstart")[0], 6);
+        Assert.Equal(0, result.GetColumn("Day_ismonthend")[0], 6);
     }
 
     [Fact]

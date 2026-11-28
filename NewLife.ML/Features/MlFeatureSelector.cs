@@ -17,6 +17,14 @@ public class MlFeatureSelectorOptions
 
     /// <summary>互信息分箱数，默认 10</summary>
     public Int32 Bins { get; set; } = 10;
+
+    /// <summary>是否按重要性递归消除特征，默认关闭</summary>
+    /// <remarks>开启后从全部候选特征开始，每轮剔除重要性最低的一列，直到达到 <see cref="MaxFeatures"/></remarks>
+    public Boolean RecursiveElimination { get; set; }
+
+    /// <summary>特征重要性函数，参数为样本、当前特征与标签列，返回与特征一一对应的重要性</summary>
+    /// <remarks>为空时使用互信息作为重要性；需要模型重要性时可传入自定义函数</remarks>
+    public Func<MlFrame, String[], String, Double[]> Importance { get; set; }
 }
 
 /// <summary>特征选择</summary>
@@ -95,14 +103,21 @@ public static class MlFeatureSelector
             if (!redundant) filtered.Add(name);
         }
 
-        // 互信息排序
+        // 互信息排序或按重要性递归消除
         if (!labelColumn.IsNullOrEmpty() && frame.TryGetColumn(labelColumn, out var labels) && filtered.Count > 1)
         {
-            var scores = new Dictionary<String, Double>();
-            foreach (var name in filtered) scores[name] = MutualInformation(frame.GetColumn(name), labels, options.Bins);
+            if (options.RecursiveElimination && options.MaxFeatures > 0 && filtered.Count > options.MaxFeatures)
+            {
+                filtered = new List<String>(RecursiveEliminate(frame, filtered.ToArray(), labelColumn, options.Importance, options.MaxFeatures, options.Bins));
+            }
+            else
+            {
+                var scores = new Dictionary<String, Double>();
+                foreach (var name in filtered) scores[name] = MutualInformation(frame.GetColumn(name), labels, options.Bins);
 
-            filtered.Sort((a, b) => scores[b].CompareTo(scores[a]));
-            if (options.MaxFeatures > 0 && filtered.Count > options.MaxFeatures) filtered.RemoveRange(options.MaxFeatures, filtered.Count - options.MaxFeatures);
+                filtered.Sort((a, b) => scores[b].CompareTo(scores[a]));
+                if (options.MaxFeatures > 0 && filtered.Count > options.MaxFeatures) filtered.RemoveRange(options.MaxFeatures, filtered.Count - options.MaxFeatures);
+            }
 
             // 恢复原列顺序，便于阅读与复现
             var order = new Dictionary<String, Int32>();
@@ -115,6 +130,52 @@ public static class MlFeatureSelector
         }
 
         return filtered.ToArray();
+    }
+
+    /// <summary>按重要性递归消除特征</summary>
+    /// <param name="frame">样本容器</param>
+    /// <param name="features">候选特征列</param>
+    /// <param name="labelColumn">标签列名；重要性函数不为空时可为空</param>
+    /// <param name="importance">重要性函数，每轮基于当前特征重新计算；为空时使用互信息</param>
+    /// <param name="maxFeatures">最多保留的特征数</param>
+    /// <param name="bins">互信息分箱数，默认 10</param>
+    /// <returns>保留下来的特征列名，按输入顺序排列</returns>
+    public static String[] RecursiveEliminate(MlFrame frame, String[] features, String labelColumn, Func<MlFrame, String[], String, Double[]> importance, Int32 maxFeatures, Int32 bins = 10)
+    {
+        if (frame == null) throw new ArgumentNullException(nameof(frame));
+        if (features == null) throw new ArgumentNullException(nameof(features));
+        if (maxFeatures < 0) throw new ArgumentOutOfRangeException(nameof(maxFeatures));
+        if (maxFeatures == 0 || features.Length <= maxFeatures) return (String[])features.Clone();
+
+        Double[] labels = null;
+        if (!labelColumn.IsNullOrEmpty() && !frame.TryGetColumn(labelColumn, out labels)) throw new KeyNotFoundException($"不存在标签列[{labelColumn}]");
+        if (labels == null && importance == null) throw new ArgumentException("递归消除需要标签列或自定义重要性函数", nameof(labelColumn));
+
+        var remaining = new List<String>(features);
+        while (remaining.Count > maxFeatures)
+        {
+            var scores = importance != null
+                ? importance(frame, remaining.ToArray(), labelColumn)
+                : ComputeImportance(frame, remaining, labels, bins);
+            if (scores == null || scores.Length != remaining.Count) throw new ArgumentException("重要性函数返回的数组长度必须与特征数一致", nameof(importance));
+
+            var worst = 0;
+            for (var i = 1; i < scores.Length; i++)
+            {
+                if (scores[i] < scores[worst]) worst = i;
+            }
+            remaining.RemoveAt(worst);
+        }
+
+        return remaining.ToArray();
+    }
+
+    private static Double[] ComputeImportance(MlFrame frame, List<String> features, Double[] labels, Int32 bins)
+    {
+        var result = new Double[features.Count];
+        for (var i = 0; i < features.Count; i++) result[i] = MutualInformation(frame.GetColumn(features[i]), labels, bins);
+
+        return result;
     }
 
     private static Double Correlation(Double[] x, Double[] y)
