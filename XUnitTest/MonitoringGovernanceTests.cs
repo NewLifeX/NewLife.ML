@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.IO;
 using NewLife.ML;
+using NewLife.ML.Algorithms;
 using NewLife.ML.LightGbm;
 using Xunit;
 
@@ -24,6 +25,64 @@ public class MonitoringGovernanceTests
         Assert.Equal(0.1, report.WarningThreshold);
         Assert.Equal(0.25, report.AlertThreshold);
         Assert.Contains("漂移检测", report.ToMarkdown());
+    }
+
+    [Fact]
+    [DisplayName("聚类模型支持预测级漂移")]
+    public void Drift_ClusteringPrediction()
+    {
+        var frame = new MlFrame();
+        var x1 = new Double[120];
+        var x2 = new Double[120];
+        var rand = new Random(13);
+        for (var i = 0; i < x1.Length; i++)
+        {
+            x1[i] = rand.NextDouble() * 10;
+            x2[i] = rand.NextDouble() * 10;
+        }
+        frame.AddColumn("X1", x1);
+        frame.AddColumn("X2", x2);
+
+        var trainer = new KMeansTrainer();
+        var info = trainer.Train(frame, null, new KMeansOptions { ClusterCount = 3, MaximumIterations = 20, Seed = 7 });
+        var baseline = MlDriftDetector.Fit(info, trainer, frame);
+        Assert.Equal(MlDriftDetector.PredictionColumnName, baseline.Columns[0].Name);
+
+        var shifted = new MlFrame();
+        var sx1 = new Double[120];
+        var sx2 = new Double[120];
+        for (var i = 0; i < sx1.Length; i++)
+        {
+            sx1[i] = 100 + rand.NextDouble();
+            sx2[i] = 100 + rand.NextDouble();
+        }
+        shifted.AddColumn("X1", sx1);
+        shifted.AddColumn("X2", sx2);
+
+        var report = MlDriftDetector.Detect(baseline, trainer, shifted, MlTask.Clustering);
+
+        Assert.True(report.Drifted);
+        Assert.Contains(report.Features, f => f.Name == MlDriftDetector.PredictionColumnName);
+    }
+
+    [Fact]
+    [DisplayName("超参搜索缺少主指标时标记失败")]
+    public void GridSearch_MissingMetric()
+    {
+        var frame = CreateBinaryFrame(60);
+        var options = new MlTrainerOptions
+        {
+            Task = MlTask.BinaryClassification,
+            ValidationRatio = 0.2,
+            MaximumIterations = 10,
+            NumberOfLeaves = 5,
+            MinimumExampleCountPerLeaf = 2,
+        };
+
+        var result = MlGridSearch.Run(o => new LightGbmTrainer(), frame, "Churn", [options], folds: 0, metric: "NotExists");
+
+        Assert.Contains("不存在", result.Entries[0].Error);
+        Assert.Null(result.BestOptions);
     }
 
     [Fact]
@@ -82,6 +141,17 @@ public class MonitoringGovernanceTests
         Assert.Contains("0.8500", markdown);
         Assert.Contains("局限", markdown);
         Assert.Contains("0.4000", markdown);
+    }
+
+    [Fact]
+    [DisplayName("模型卡容忍指标为空")]
+    public void ModelCard_NullMetrics()
+    {
+        var info = new MlModelInfo { Name = "NoMetrics", Task = MlTask.BinaryClassification, Metrics = null };
+
+        var markdown = MlModelCard.Create(info).ToMarkdown();
+
+        Assert.Contains("指标", markdown);
     }
 
     [Fact]
