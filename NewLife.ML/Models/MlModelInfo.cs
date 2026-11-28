@@ -5,6 +5,12 @@ namespace NewLife.ML;
 /// 元信息与模型二进制分离保存：特征名、标签名、指标等用于展示与校验，模型文件用于预测。
 /// 加载模型时先校验特征列，避免训练与预测的列顺序不一致导致预测结果错位。
 /// </remarks>
+/// <example>
+/// <code>
+/// var info = trainer.Train(frame, "Churn", options);
+/// foreach (var metric in info.Metrics) Console.WriteLine($"{metric.Key}={metric.Value:F3}");
+/// </code>
+/// </example>
 public class MlModelInfo
 {
     /// <summary>模型名称，默认取标签列名</summary>

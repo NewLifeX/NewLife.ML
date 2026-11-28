@@ -1,6 +1,15 @@
 namespace NewLife.ML;
 
 /// <summary>机器学习任务类型</summary>
+/// <example>
+/// <code>
+/// var options = new MlTrainerOptions
+/// {
+///     Task = MlTask.MultiLabel,
+///     LabelColumns = ["FaultA", "FaultB"],
+/// };
+/// </code>
+/// </example>
 public enum MlTask
 {
     /// <summary>二分类。标签取值为 0 或 1，1 为正类</summary>

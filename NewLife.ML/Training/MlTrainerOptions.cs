@@ -5,6 +5,17 @@ namespace NewLife.ML;
 /// 只暴露跨算法通用的参数，算法私有参数由各适配包的扩展选项提供。
 /// 默认值面向中小规模表格数据（万行级、百列以内）。
 /// </remarks>
+/// <example>
+/// <code>
+/// var options = new MlTrainerOptions
+/// {
+///     Task = MlTask.BinaryClassification,
+///     ValidationRatio = 0.2,
+///     MaximumIterations = 100,
+///     LearningRate = 0.1,
+/// };
+/// </code>
+/// </example>
 public class MlTrainerOptions
 {
     /// <summary>任务类型。默认二分类</summary>
