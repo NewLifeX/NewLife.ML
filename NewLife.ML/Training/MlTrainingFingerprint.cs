@@ -191,12 +191,14 @@ public class MlTrainingFingerprint
         }
 
         var actual = Compute(frame, info.FeatureNames ?? [], labelColumn, options ?? new MlTrainerOptions());
-        var sameClasses = expected.ClassCounts.Length == actual.ClassCounts.Length;
+        var expectedClasses = expected.ClassCounts ?? [];
+        var actualClasses = actual.ClassCounts ?? [];
+        var sameClasses = expectedClasses.Length == actualClasses.Length;
         if (sameClasses)
         {
-            for (var i = 0; i < expected.ClassCounts.Length; i++)
+            for (var i = 0; i < expectedClasses.Length; i++)
             {
-                if (expected.ClassCounts[i] != actual.ClassCounts[i])
+                if (expectedClasses[i] != actualClasses[i])
                 {
                     sameClasses = false;
                     break;

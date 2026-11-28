@@ -378,6 +378,8 @@ public static class MlDriftDetector
                 return prediction.RiskScore;
             case MlTask.MulticlassClassification:
                 return prediction.Label;
+            case MlTask.Clustering:
+                return prediction.ClusterId;
             case MlTask.MultiLabel:
             {
                 var max = 0D;
