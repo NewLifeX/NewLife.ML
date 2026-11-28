@@ -45,6 +45,12 @@ public enum MlEncodingKind
 
     /// <summary>目标编码，用类别对应的目标均值替换</summary>
     Target,
+
+    /// <summary>频次编码，用类别出现次数替换，适合高基数类别</summary>
+    Frequency,
+
+    /// <summary>哈希编码，把类别映射到固定数量的桶</summary>
+    Hash,
 }
 
 /// <summary>特征变换步骤类型</summary>
@@ -64,6 +70,9 @@ public enum MlFeatureStepKind
 
     /// <summary>WOE 编码</summary>
     Woe,
+
+    /// <summary>特征选择</summary>
+    Select,
 }
 
 /// <summary>单个特征变换步骤</summary>
@@ -102,6 +111,24 @@ public class MlFeatureStep
 
     /// <summary>独热编码的最大类别数</summary>
     public Int32 MaxCategories { get; set; } = 50;
+
+    /// <summary>哈希编码的桶数量，默认 64</summary>
+    public Int32 HashBucketCount { get; set; } = 64;
+
+    /// <summary>特征选择保留的最大特征数，0 表示不限制</summary>
+    public Int32 MaxFeatures { get; set; }
+
+    /// <summary>特征选择的最小方差</summary>
+    public Double MinVariance { get; set; } = 1e-12;
+
+    /// <summary>特征选择的最大相关系数</summary>
+    public Double MaxCorrelation { get; set; } = 0.95;
+
+    /// <summary>频次编码的类别计数，按列顺序</summary>
+    public Double[][] FrequencyCounts { get; set; } = [];
+
+    /// <summary>特征选择前的候选列，变换时用于保留新出现的列</summary>
+    public String[] CandidateColumns { get; set; } = [];
 
     /// <summary>填充值，按列顺序</summary>
     public Double[] FillValues { get; set; } = [];
@@ -193,6 +220,39 @@ public class MlFeatureStep
         Columns = columns ?? [],
     };
 
+    /// <summary>创建频次编码步骤</summary>
+    /// <param name="columns">作用列，必须显式指定</param>
+    /// <returns>变换步骤</returns>
+    public static MlFeatureStep Frequency(params String[] columns) => new()
+    {
+        Kind = MlFeatureStepKind.Encoding,
+        Encoding = MlEncodingKind.Frequency,
+        Columns = columns ?? [],
+    };
+
+    /// <summary>创建哈希编码步骤</summary>
+    /// <param name="buckets">桶数量</param>
+    /// <param name="columns">作用列，必须显式指定</param>
+    /// <returns>变换步骤</returns>
+    public static MlFeatureStep Hash(Int32 buckets, params String[] columns) => new()
+    {
+        Kind = MlFeatureStepKind.Encoding,
+        Encoding = MlEncodingKind.Hash,
+        HashBucketCount = buckets,
+        Columns = columns ?? [],
+    };
+
+    /// <summary>创建特征选择步骤</summary>
+    /// <param name="targetColumn">标签列名，用于互信息排序，可为空</param>
+    /// <param name="maxFeatures">保留的最大特征数，0 表示不限制</param>
+    /// <returns>变换步骤</returns>
+    public static MlFeatureStep Select(String targetColumn, Int32 maxFeatures = 0) => new()
+    {
+        Kind = MlFeatureStepKind.Select,
+        TargetColumn = targetColumn,
+        MaxFeatures = maxFeatures,
+    };
+
     /// <summary>从样本学习变换参数</summary>
     /// <param name="frame">训练样本</param>
     /// <returns>当前步骤，便于链式调用</returns>
@@ -220,6 +280,9 @@ public class MlFeatureStep
             case MlFeatureStepKind.Woe:
                 FitWoe(frame);
                 break;
+            case MlFeatureStepKind.Select:
+                FitSelect(frame);
+                break;
             default:
                 throw new NotSupportedException($"不支持的特征变换 {Kind}");
         }
@@ -242,6 +305,7 @@ public class MlFeatureStep
             MlFeatureStepKind.Binning => TransformBinning(frame),
             MlFeatureStepKind.Encoding => TransformEncoding(frame),
             MlFeatureStepKind.Woe => TransformWoe(frame),
+            MlFeatureStepKind.Select => TransformSelect(frame),
             _ => throw new NotSupportedException($"不支持的特征变换 {Kind}"),
         };
     }
@@ -415,6 +479,7 @@ public class MlFeatureStep
 
         Categories = new Double[Columns.Length][];
         TargetMeans = new Double[Columns.Length][];
+        FrequencyCounts = new Double[Columns.Length][];
         Double[] target = null;
         if (Encoding == MlEncodingKind.Target)
         {
@@ -437,6 +502,16 @@ public class MlFeatureStep
                 throw new InvalidOperationException($"列[{Columns[c]}]类别数 {distinct.Count} 超过上限 {MaxCategories}");
 
             Categories[c] = distinct.ToArray();
+            if (Encoding == MlEncodingKind.Frequency)
+            {
+                var counts = new Double[distinct.Count];
+                for (var i = 0; i < values.Length; i++)
+                {
+                    var position = distinct.IndexOf(values[i]);
+                    if (position >= 0) counts[position]++;
+                }
+                FrequencyCounts[c] = counts;
+            }
             if (Encoding == MlEncodingKind.Target)
             {
                 var means = new Double[distinct.Count];
@@ -484,17 +559,71 @@ public class MlFeatureStep
             }
 
             var values = new Double[source.Length];
+            if (Encoding == MlEncodingKind.Hash)
+            {
+                var buckets = HashBucketCount > 0 ? HashBucketCount : 64;
+                for (var i = 0; i < values.Length; i++) values[i] = HashValue(source[i]) % buckets;
+                result.AddColumn(name, values);
+                continue;
+            }
+
             for (var i = 0; i < values.Length; i++)
             {
                 var position = Array.IndexOf(Categories[index], source[i]);
-                values[i] = Encoding == MlEncodingKind.Ordinal
-                    ? position
-                    : position >= 0 ? TargetMeans[index][position] : 0;
+                values[i] = Encoding switch
+                {
+                    MlEncodingKind.Ordinal => position,
+                    MlEncodingKind.Frequency => position >= 0 ? FrequencyCounts[index][position] : 0,
+                    _ => position >= 0 ? TargetMeans[index][position] : 0,
+                };
             }
             result.AddColumn(name, values);
         }
 
         return result;
+    }
+
+    private void FitSelect(MlFrame frame)
+    {
+        CandidateColumns = ResolveColumns(frame);
+        var options = new MlFeatureSelectorOptions
+        {
+            MaxFeatures = MaxFeatures,
+            MinVariance = MinVariance,
+            MaxCorrelation = MaxCorrelation,
+        };
+
+        Columns = MlFeatureSelector.Select(frame, TargetColumn, options);
+        if (Columns.Length == 0) throw new InvalidOperationException("特征选择后没有可用特征");
+    }
+
+    private MlFrame TransformSelect(MlFrame frame)
+    {
+        var selected = new HashSet<String>(Columns, StringComparer.Ordinal);
+        var candidates = new HashSet<String>(CandidateColumns ?? [], StringComparer.Ordinal);
+
+        var result = new MlFrame();
+        foreach (var name in frame.ColumnNames)
+        {
+            if (selected.Contains(name) || !candidates.Contains(name)) result.AddColumn(name, frame.GetColumn(name));
+        }
+
+        return result;
+    }
+
+    private static Int32 HashValue(Double value)
+    {
+        if (Double.IsNaN(value)) return 0;
+
+        var bits = BitConverter.DoubleToInt64Bits(value);
+        var hash = (UInt32)(bits ^ (bits >> 32));
+        hash ^= hash >> 16;
+        hash *= 0x7feb352d;
+        hash ^= hash >> 15;
+        hash *= 0x846ca68b;
+        hash ^= hash >> 16;
+
+        return (Int32)(hash & 0x7FFFFFFF);
     }
 
     private void FitWoe(MlFrame frame)

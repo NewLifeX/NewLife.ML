@@ -68,6 +68,99 @@ public static class MlModelStore
         return path;
     }
 
+    /// <summary>读取模型元信息，不加载模型本体</summary>
+    /// <param name="path">模型文件路径</param>
+    /// <returns>模型元信息</returns>
+    public static MlModelInfo ReadInfo(String path)
+    {
+        if (path == null) throw new ArgumentNullException(nameof(path));
+
+        return MlModelFile.ReadInfo(path);
+    }
+
+    /// <summary>建立模型目录索引</summary>
+    /// <param name="directory">模型目录</param>
+    /// <returns>按创建时间倒序排列的条目，损坏文件会被跳过</returns>
+    public static IList<MlModelIndexEntry> Index(String directory)
+    {
+        var result = new List<MlModelIndexEntry>();
+        foreach (var path in ListModels(directory))
+        {
+            try
+            {
+                var info = MlModelFile.ReadInfo(path);
+                if (info == null) continue;
+
+                var entry = new MlModelIndexEntry
+                {
+                    Path = path,
+                    Name = info.Name,
+                    Task = info.Task,
+                    Version = info.Version,
+                    CreatedAt = info.CreatedAt,
+                    Metrics = info.Metrics,
+                };
+
+                switch (info.Task)
+                {
+                    case MlTask.BinaryClassification:
+                        entry.PrimaryMetricName = "AUC";
+                        break;
+                    case MlTask.MulticlassClassification:
+                    case MlTask.MultiLabel:
+                        entry.PrimaryMetricName = "Accuracy";
+                        break;
+                    case MlTask.Regression:
+                        entry.PrimaryMetricName = "RMSE";
+                        break;
+                    default:
+                        entry.PrimaryMetricName = info.Metrics.Count > 0 ? info.Metrics.Keys.First() : null;
+                        break;
+                }
+
+                if (entry.PrimaryMetricName != null && info.Metrics.TryGetValue(entry.PrimaryMetricName, out var metric)) entry.PrimaryMetric = metric;
+                result.Add(entry);
+            }
+            catch
+            {
+                // 损坏的模型文件不阻塞整个目录
+            }
+        }
+
+        result.Sort((a, b) => b.CreatedAt.CompareTo(a.CreatedAt));
+
+        return result;
+    }
+
+    /// <summary>设置模型当前版本</summary>
+    /// <param name="directory">模型目录</param>
+    /// <param name="name">模型名称</param>
+    /// <param name="version">版本号</param>
+    public static void SetCurrent(String directory, String name, String version)
+    {
+        if (directory == null) throw new ArgumentNullException(nameof(directory));
+        if (name.IsNullOrWhiteSpace()) throw new ArgumentException("模型名称不能为空", nameof(name));
+        if (version.IsNullOrWhiteSpace()) throw new ArgumentException("模型版本不能为空", nameof(version));
+
+        System.IO.Directory.CreateDirectory(directory);
+        File.WriteAllText(System.IO.Path.Combine(directory, Sanitize(name) + ".current"), version);
+    }
+
+    /// <summary>获取模型当前版本</summary>
+    /// <param name="directory">模型目录</param>
+    /// <param name="name">模型名称</param>
+    /// <returns>当前版本；未设置时返回 null</returns>
+    public static String GetCurrent(String directory, String name)
+    {
+        if (directory == null) throw new ArgumentNullException(nameof(directory));
+        if (name.IsNullOrWhiteSpace()) throw new ArgumentException("模型名称不能为空", nameof(name));
+
+        var path = System.IO.Path.Combine(directory, Sanitize(name) + ".current");
+        if (!File.Exists(path)) return null;
+
+        return File.ReadAllText(path).Trim();
+    }
+
     private static String Sanitize(String value)
     {
         var invalid = System.IO.Path.GetInvalidFileNameChars();

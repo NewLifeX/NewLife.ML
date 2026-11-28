@@ -1,7 +1,11 @@
 namespace NewLife.ML;
 
 /// <summary>预测器契约</summary>
-/// <remarks>预测器只依赖模型与元信息，不依赖具体算法实现</remarks>
+/// <remarks>
+/// 预测器只依赖模型与元信息，不依赖具体算法实现。
+/// 预测器构造完成后不持有可变状态，同一实例可以被多个线程并发调用 <see cref="Predict"/> 与 <see cref="PredictBatch"/>；
+/// 模型实例可被多个预测器共享，但预测期间不得同时调用 Save/Load 修改模型。
+/// </remarks>
 /// <example>
 /// <code>
 /// IMlPredictor predictor = new LightGbmPredictor(model);
