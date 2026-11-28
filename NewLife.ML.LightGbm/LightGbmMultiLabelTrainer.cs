@@ -60,11 +60,11 @@ public class LightGbmMultiLabelTrainer : IMlTrainer, IMlPredictor
         var featureNames = new List<String>();
         foreach (var name in frame.ColumnNames)
         {
-            if (!labelSet.Contains(name)) featureNames.Add(name);
+            if (!labelSet.Contains(name) && name != options.WeightColumn) featureNames.Add(name);
         }
         if (featureNames.Count == 0) throw new InvalidOperationException("至少需要一个特征列");
 
-        MlDataSplit.TrainValidation(frame.RowCount, options.ValidationRatio, options.Seed, out var trainRows, out var validationRows);
+        MlSplitter.TrainValidation(frame, labelColumns[0], options.ValidationRatio, options, out var trainRows, out var validationRows);
 
         var models = new List<LightGbmModel>(labelColumns.Length);
         var expected = new Int32[validationRows.Length][];
@@ -108,9 +108,28 @@ public class LightGbmMultiLabelTrainer : IMlTrainer, IMlPredictor
             }
         }
 
-        var metrics = MultiLabelMetrics.Compute(expected, predicted, scores);
+        // 有独立验证集时逐标签优化阈值，否则沿用统一阈值
         var thresholds = new Double[labelColumns.Length];
         for (var i = 0; i < thresholds.Length; i++) thresholds[i] = options.MultiLabelThreshold;
+        if (validationRows.Length > 0 && validationRows.Length < frame.RowCount)
+        {
+            for (var k = 0; k < labelColumns.Length; k++)
+            {
+                var expectedLabel = new Int32[validationRows.Length];
+                var scoresLabel = new Double[validationRows.Length];
+                for (var i = 0; i < validationRows.Length; i++)
+                {
+                    expectedLabel[i] = expected[i][k];
+                    scoresLabel[i] = scores[i][k];
+                }
+
+                var result = MlThresholdSelector.ForMaxF1(expectedLabel, scoresLabel);
+                thresholds[k] = result.Threshold;
+                for (var i = 0; i < validationRows.Length; i++) predicted[i][k] = scores[i][k] >= thresholds[k] ? 1 : 0;
+            }
+        }
+
+        var metrics = MultiLabelMetrics.Compute(expected, predicted, scores);
 
         var info = new MlModelInfo
         {

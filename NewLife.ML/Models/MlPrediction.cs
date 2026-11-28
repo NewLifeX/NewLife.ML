@@ -20,6 +20,12 @@ public class MlPrediction
     /// <summary>预测数值。仅回归任务有效</summary>
     public Double Value { get; set; }
 
+    /// <summary>回归预测下界。模型带有残差分位数时有效</summary>
+    public Double? ValueLower { get; set; }
+
+    /// <summary>回归预测上界。模型带有残差分位数时有效</summary>
+    public Double? ValueUpper { get; set; }
+
     /// <summary>多标签命中列表，元素为标签序号。仅多标签任务有效</summary>
     public Int32[] PositiveLabels { get; set; } = [];
 

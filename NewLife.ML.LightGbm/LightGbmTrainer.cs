@@ -75,6 +75,8 @@ public class LightGbmTrainer : IMlTrainer, IMlPredictor
 
         ITransformer transformer;
         IDictionary<String, Double> metrics;
+        Double[] expectedValues = null;
+        Double[] predictedValues = null;
         if (task == MlTask.BinaryClassification)
         {
             var trainer = ml.BinaryClassification.Trainers.LightGbm(CreateBinaryOptions(options, weightName));
@@ -91,7 +93,7 @@ public class LightGbmTrainer : IMlTrainer, IMlPredictor
         {
             var trainer = ml.Regression.Trainers.LightGbm(CreateRegressionOptions(options, weightName));
             transformer = hasValidation ? trainer.Fit(trainView, evalView) : trainer.Fit(trainView);
-            metrics = EvaluateRegression(transformer, evalView, labels, evalRows);
+            metrics = EvaluateRegression(transformer, evalView, labels, evalRows, out expectedValues, out predictedValues);
         }
 
         options.Progress?.Report(new MlTrainingProgress { Stage = "evaluate", TotalIterations = options.MaximumIterations, Metrics = metrics });
@@ -114,6 +116,7 @@ public class LightGbmTrainer : IMlTrainer, IMlPredictor
             info.Fingerprint = fingerprint.ToJsonText();
         }
         if (options.CompareBaseline) MlBaselineComparison.Attach(info, frame, labelColumn, trainRows, evalRows, task);
+        if (task == MlTask.Regression && expectedValues != null) MlIntervalCalibration.Attach(info, expectedValues, predictedValues);
 
         Info = info;
         Model = LightGbmModel.Create(transformer, trainView.Schema, info);
@@ -288,7 +291,7 @@ public class LightGbmTrainer : IMlTrainer, IMlPredictor
         };
     }
 
-    private static IDictionary<String, Double> EvaluateRegression(ITransformer model, IDataView view, Double[] labels, Int32[] rows)
+    private static IDictionary<String, Double> EvaluateRegression(ITransformer model, IDataView view, Double[] labels, Int32[] rows, out Double[] expectedValues, out Double[] predictedValues)
     {
         var scored = model.Transform(view);
         var scores = DataViewHelper.ReadColumn<Single>(scored, "Score");
@@ -302,6 +305,8 @@ public class LightGbmTrainer : IMlTrainer, IMlPredictor
         }
 
         var metrics = RegressionMetrics.Compute(expected, predicted);
+        expectedValues = expected;
+        predictedValues = predicted;
 
         return new Dictionary<String, Double>
         {

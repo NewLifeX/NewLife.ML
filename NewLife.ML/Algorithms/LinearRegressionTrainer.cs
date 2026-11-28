@@ -82,6 +82,7 @@ public class LinearRegressionTrainer : IMlTrainer, IMlPredictor
             info.Fingerprint = fingerprint.ToJsonText();
         }
         if (options.CompareBaseline) MlBaselineComparison.Attach(info, frame, labelColumn, trainRows, validationRows, MlTask.Regression);
+        MlIntervalCalibration.Attach(info, validationY, predicted);
         options.Progress?.Report(new MlTrainingProgress { Stage = "evaluate", TotalIterations = 1, Metrics = info.Metrics });
 
         model.Info = info;

@@ -78,6 +78,7 @@ public class IsolationForestTrainer : IMlTrainer, IMlPredictor
             FeatureNames = featureNames,
             LabelNames = [],
             CreatedAt = DateTime.Now,
+            DecisionThreshold = model.Threshold,
             Metrics = new Dictionary<String, Double>
             {
                 ["Threshold"] = model.Threshold,

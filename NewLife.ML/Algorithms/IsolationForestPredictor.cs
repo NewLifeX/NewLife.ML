@@ -44,10 +44,11 @@ public class IsolationForestPredictor : IMlPredictor
             for (var i = 0; i < values.Length; i++) values[i] = columns[i][row];
 
             var score = _model.Score(values);
+            var threshold = _model.Info?.DecisionThreshold ?? _model.Threshold;
             list.Add(new MlPrediction
             {
                 AnomalyScore = score,
-                IsAnomaly = score >= _model.Threshold,
+                IsAnomaly = score >= threshold,
                 Label = 0,
             });
         }

@@ -51,7 +51,9 @@ public class LinearRegressionPredictor : IMlPredictor
             var values = new Double[names.Length];
             for (var i = 0; i < values.Length; i++) values[i] = columns[i][row];
 
-            list.Add(new MlPrediction { Value = _model.Predict(values), Label = 0 });
+            var prediction = new MlPrediction { Value = _model.Predict(values), Label = 0 };
+            MlIntervalCalibration.Apply(_model.Info, prediction);
+            list.Add(prediction);
         }
 
         return list;

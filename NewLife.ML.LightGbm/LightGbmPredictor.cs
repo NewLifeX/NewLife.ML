@@ -14,6 +14,7 @@ namespace NewLife.ML.LightGbm;
 public class LightGbmPredictor : IMlPredictor
 {
     private readonly LightGbmModel _model;
+    private readonly MlCalibrationModel _calibration;
 
     /// <summary>使用模型实例化预测器</summary>
     /// <param name="model">已训练或已加载的模型</param>
@@ -23,6 +24,7 @@ public class LightGbmPredictor : IMlPredictor
         if (!model.IsLoaded) throw new InvalidOperationException("模型尚未训练或加载");
 
         _model = model;
+        _calibration = MlCalibrationModel.FromJson(model.Info?.Calibration);
     }
 
     /// <summary>预测单条样本，取样本容器第一行</summary>
@@ -62,24 +64,27 @@ public class LightGbmPredictor : IMlPredictor
 
         return info.Task switch
         {
-            MlTask.BinaryClassification => ReadBinary(scored),
+            MlTask.BinaryClassification => ReadBinary(scored, info, _calibration),
             MlTask.MulticlassClassification => ReadMulticlass(scored),
-            _ => ReadRegression(scored),
+            _ => ReadRegression(scored, info),
         };
     }
 
-    private static IList<MlPrediction> ReadBinary(Microsoft.ML.IDataView scored)
+    private static IList<MlPrediction> ReadBinary(Microsoft.ML.IDataView scored, MlModelInfo info, MlCalibrationModel calibration)
     {
         var scores = DataViewHelper.ReadColumn<Single>(scored, "Score");
-        var labels = DataViewHelper.ReadColumn<Boolean>(scored, "PredictedLabel");
         var list = new List<MlPrediction>(scores.Length);
+        var threshold = info.DecisionThreshold ?? 0.5;
         for (var i = 0; i < scores.Length; i++)
         {
             var score = (Double)scores[i];
+            if (score < 0 || score > 1) score = 1 / (1 + Math.Exp(-score));
+            if (calibration != null) score = calibration.Apply(score);
+
             list.Add(new MlPrediction
             {
                 Scores = [1 - score, score],
-                Label = labels[i] ? 1 : 0,
+                Label = score >= threshold ? 1 : 0,
                 Value = score,
             });
         }
@@ -109,13 +114,15 @@ public class LightGbmPredictor : IMlPredictor
         return list;
     }
 
-    private static IList<MlPrediction> ReadRegression(Microsoft.ML.IDataView scored)
+    private static IList<MlPrediction> ReadRegression(Microsoft.ML.IDataView scored, MlModelInfo info)
     {
         var scores = DataViewHelper.ReadColumn<Single>(scored, "Score");
         var list = new List<MlPrediction>(scores.Length);
         for (var i = 0; i < scores.Length; i++)
         {
-            list.Add(new MlPrediction { Scores = [], Label = 0, Value = scores[i] });
+            var prediction = new MlPrediction { Scores = [], Label = 0, Value = scores[i] };
+            MlIntervalCalibration.Apply(info, prediction);
+            list.Add(prediction);
         }
 
         return list;

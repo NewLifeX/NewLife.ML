@@ -12,10 +12,15 @@ namespace NewLife.ML.Algorithms;
 public class LogisticRegressionPredictor : IMlPredictor
 {
     private readonly LogisticRegressionModel _model;
+    private readonly MlCalibrationModel _calibration;
 
     /// <summary>使用模型实例化预测器</summary>
     /// <param name="model">已训练或已加载的模型</param>
-    public LogisticRegressionPredictor(LogisticRegressionModel model) => _model = model ?? throw new ArgumentNullException(nameof(model));
+    public LogisticRegressionPredictor(LogisticRegressionModel model)
+    {
+        _model = model ?? throw new ArgumentNullException(nameof(model));
+        _calibration = MlCalibrationModel.FromJson(model.Info?.Calibration);
+    }
 
     /// <summary>预测单条样本，取样本容器第一行</summary>
     /// <param name="frame">含一行样本的特征容器</param>
@@ -52,10 +57,13 @@ public class LogisticRegressionPredictor : IMlPredictor
             for (var i = 0; i < values.Length; i++) values[i] = columns[i][row];
 
             var probability = _model.PredictProbability(values);
+            if (_calibration != null) probability = _calibration.Apply(probability);
+
+            var threshold = _model.Info?.DecisionThreshold ?? 0.5;
             list.Add(new MlPrediction
             {
                 Scores = [1 - probability, probability],
-                Label = probability >= 0.5 ? 1 : 0,
+                Label = probability >= threshold ? 1 : 0,
                 Value = probability,
             });
         }
