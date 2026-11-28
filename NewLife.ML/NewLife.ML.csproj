@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFrameworks>netstandard2.0;netstandard2.1;net461;net8.0;net10.0;net11.0</TargetFrameworks>
     <AssemblyTitle>NewLife ML Library</AssemblyTitle>
-    <Description>Tabular machine learning for .NET: classification, regression, scoring, evaluation and model persistence.</Description>
+    <Description>Tabular machine learning for .NET: classification, regression, multi-label, ranking, clustering, anomaly detection, forecasting and survival analysis, with evaluation, explainability and model persistence.</Description>
     <Company>新生命开发团队</Company>
     <Copyright>©2002-2026 新生命开发团队</Copyright>
     <VersionPrefix>1.0</VersionPrefix>
@@ -26,13 +26,13 @@
 
   <PropertyGroup>
     <PackageId>$(AssemblyName)</PackageId>
-    <PackageDescription>Tabular machine learning for .NET: data frame, training contract, evaluation metrics, model persistence and batch scoring. 面向 .NET 业务系统的表格机器学习：特征容器、训练契约、评估指标、模型存取与批量评分，覆盖分类、回归与评分场景。</PackageDescription>
+    <PackageDescription>Tabular machine learning for .NET: data frame, training contract, evaluation metrics, explainability, feature pipelines, model persistence and batch scoring. Covers classification, regression, multi-label, ranking, clustering, anomaly detection, forecasting and survival analysis, and scores external models through the ONNX adapter. 面向 .NET 业务系统的表格机器学习：特征容器、训练契约、评估指标、可解释分析、特征流水线、模型存取与批量评分，覆盖分类、回归、多标签、排序、聚类、异常检测、时序预测与生存分析，并通过 ONNX 适配包复用外部模型。</PackageDescription>
     <Authors>$(Company)</Authors>
     <PackageProjectUrl>https://newlifex.com</PackageProjectUrl>
     <PackageIcon>leaf.png</PackageIcon>
     <RepositoryUrl>https://github.com/NewLifeX/NewLife.ML</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageTags>机器学习;MachineLearning;LightGBM;分类;回归;预测;评分;NewLife;$(AssemblyName)</PackageTags>
+    <PackageTags>机器学习;MachineLearning;分类;回归;多标签;排序;聚类;异常检测;时序预测;生存分析;ONNX;NewLife;$(AssemblyName)</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>

@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFrameworks>netstandard2.0;net8.0;net10.0</TargetFrameworks>
     <AssemblyTitle>NewLife ML LightGBM Adapter</AssemblyTitle>
-    <Description>LightGBM adapter for NewLife.ML: gradient boosting classification, regression, scoring and model persistence.</Description>
+    <Description>LightGBM adapter for NewLife.ML: gradient boosting classification, regression, multi-label and ranking, scoring and model persistence.</Description>
     <Company>新生命开发团队</Company>
     <Copyright>©2002-2026 新生命开发团队</Copyright>
     <VersionPrefix>1.0</VersionPrefix>
@@ -21,13 +21,13 @@
 
   <PropertyGroup>
     <PackageId>$(AssemblyName)</PackageId>
-    <PackageDescription>LightGBM adapter for NewLife.ML: train binary/multiclass classification and regression models over tabular data with a single call, then score rows and persist models. 面向 NewLife.ML 的 LightGBM 适配包：一次调用完成表格数据二分类、多分类与回归训练，并支持批量评分与模型存取。</PackageDescription>
+    <PackageDescription>LightGBM adapter for NewLife.ML: train binary/multiclass classification, regression, multi-label and pointwise ranking models over tabular data with a single call, then score rows and persist models. 面向 NewLife.ML 的 LightGBM 适配包：一次调用完成表格数据二分类、多分类、回归、多标签与 Pointwise 排序训练，并支持批量评分与模型存取。</PackageDescription>
     <Authors>$(Company)</Authors>
     <PackageProjectUrl>https://newlifex.com</PackageProjectUrl>
     <PackageIcon>leaf.png</PackageIcon>
     <RepositoryUrl>https://github.com/NewLifeX/NewLife.ML</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageTags>机器学习;MachineLearning;LightGBM;GBDT;分类;回归;预测;评分;NewLife;$(AssemblyName)</PackageTags>
+    <PackageTags>机器学习;MachineLearning;LightGBM;GBDT;分类;回归;多标签;排序;NewLife;$(AssemblyName)</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
