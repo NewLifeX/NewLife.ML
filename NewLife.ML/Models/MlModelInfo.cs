@@ -28,6 +28,12 @@ public class MlModelInfo
     /// <summary>评估指标，键为指标名，值为此如 0.95</summary>
     public IDictionary<String, Double> Metrics { get; set; } = new Dictionary<String, Double>();
 
+    /// <summary>多标签任务的每个标签判定阈值，顺序与 <see cref="LabelNames"/> 一致</summary>
+    public Double[] LabelThresholds { get; set; } = [];
+
+    /// <summary>排序任务的分组列名，用于按组切分与评估</summary>
+    public String GroupColumn { get; set; }
+
     /// <summary>已重载。输出模型名与主要指标</summary>
     /// <returns>描述文本</returns>
     public override String ToString() => $"{Name}[{Task}] {Metrics.Count}项指标";

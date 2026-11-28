@@ -117,6 +117,55 @@ public class MlFrame
         return result;
     }
 
+    /// <summary>按行号集合抽取子集，列名与列顺序保持不变</summary>
+    /// <param name="rows">行号集合，可乱序或重复</param>
+    /// <returns>新的样本容器</returns>
+    public MlFrame Subset(IList<Int32> rows)
+    {
+        if (rows == null) throw new ArgumentNullException(nameof(rows));
+
+        var result = new MlFrame();
+        var count = rows.Count;
+        for (var c = 0; c < _columns.Count; c++)
+        {
+            var source = _columns[c];
+            var values = new Double[count];
+            for (var i = 0; i < count; i++)
+            {
+                var row = rows[i];
+                if (row < 0 || row >= source.Length) throw new ArgumentOutOfRangeException(nameof(rows), $"行号 {row} 超出范围 0~{source.Length - 1}");
+
+                values[i] = source[row];
+            }
+            result.AddColumn(_names[c], values);
+        }
+
+        return result;
+    }
+
+    /// <summary>复制一份样本容器，列数据独立</summary>
+    /// <returns>新的样本容器</returns>
+    public MlFrame Clone()
+    {
+        var result = new MlFrame();
+        for (var c = 0; c < _columns.Count; c++) result.AddColumn(_names[c], (Double[])_columns[c].Clone());
+
+        return result;
+    }
+
+    /// <summary>按列名集合抽取子集，列顺序与传入顺序一致</summary>
+    /// <param name="names">列名集合</param>
+    /// <returns>新的样本容器</returns>
+    public MlFrame SelectColumns(IList<String> names)
+    {
+        if (names == null) throw new ArgumentNullException(nameof(names));
+
+        var result = new MlFrame();
+        for (var i = 0; i < names.Count; i++) result.AddColumn(names[i], GetColumn(names[i]));
+
+        return result;
+    }
+
     /// <summary>已重载。输出列数与行数</summary>
     /// <returns>描述文本</returns>
     public override String ToString() => $"{nameof(MlFrame)}[{ColumnCount}列 x {RowCount}行]";

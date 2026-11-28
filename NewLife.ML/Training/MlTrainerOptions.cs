@@ -36,4 +36,36 @@ public class MlTrainerOptions
 
     /// <summary>模型版本</summary>
     public String ModelVersion { get; set; } = "1.0";
+
+    /// <summary>多标签任务的标签列名集合。任务为 <see cref="MlTask.MultiLabel"/> 时必填</summary>
+    public String[] LabelColumns { get; set; } = [];
+
+    /// <summary>多标签任务的判定阈值，所有标签默认 0.5</summary>
+    public Double MultiLabelThreshold { get; set; } = 0.5;
+
+    /// <summary>排序任务的分组列名。任务为 <see cref="MlTask.Ranking"/> 时必填</summary>
+    public String GroupColumn { get; set; }
+
+    /// <summary>L2 正则化系数，用于线性模型与逻辑回归，0 表示不正则</summary>
+    public Double L2Regularization { get; set; } = 0.001;
+
+    /// <summary>复制一份训练参数，避免交叉验证等流程修改调用方实例</summary>
+    /// <returns>参数副本</returns>
+    public MlTrainerOptions Clone() => new()
+    {
+        Task = Task,
+        LabelNames = LabelNames == null ? [] : (String[])LabelNames.Clone(),
+        ValidationRatio = ValidationRatio,
+        Seed = Seed,
+        MaximumIterations = MaximumIterations,
+        LearningRate = LearningRate,
+        NumberOfLeaves = NumberOfLeaves,
+        MinimumExampleCountPerLeaf = MinimumExampleCountPerLeaf,
+        ModelName = ModelName,
+        ModelVersion = ModelVersion,
+        LabelColumns = LabelColumns == null ? [] : (String[])LabelColumns.Clone(),
+        MultiLabelThreshold = MultiLabelThreshold,
+        GroupColumn = GroupColumn,
+        L2Regularization = L2Regularization,
+    };
 }

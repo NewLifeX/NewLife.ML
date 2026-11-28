@@ -79,4 +79,58 @@ public class MlFrameTests
         Assert.Empty(frame.ToArray());
         Assert.Equal(-1, frame.GetColumnIndex("Age"));
     }
+
+    [Fact]
+    [DisplayName("按行号抽取子集保持列名与顺序")]
+    public void Subset_SelectedRows_KeepsColumns()
+    {
+        var frame = new MlFrame()
+            .AddColumn("Age", [18, 25, 32, 47])
+            .AddColumn("Score", [0.2, 0.5, 0.8, 0.9]);
+
+        var subset = frame.Subset([3, 1]);
+
+        Assert.Equal(["Age", "Score"], subset.ColumnNames);
+        Assert.Equal(2, subset.RowCount);
+        Assert.Equal([47, 25], subset.GetColumn("Age"));
+        Assert.Equal([0.9, 0.5], subset.GetColumn("Score"));
+    }
+
+    [Fact]
+    [DisplayName("按行号抽取子集越界时抛出异常")]
+    public void Subset_RowOutOfRange_Throws()
+    {
+        var frame = new MlFrame().AddColumn("Age", [18, 25]);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => frame.Subset([0, 2]));
+    }
+
+    [Fact]
+    [DisplayName("克隆容器后修改互不影响")]
+    public void Clone_IndependentColumns()
+    {
+        var frame = new MlFrame().AddColumn("Age", [18, 25]);
+        var clone = frame.Clone();
+
+        clone.GetColumn("Age")[0] = 99;
+
+        Assert.Equal(18, frame.GetColumn("Age")[0]);
+        Assert.Equal(99, clone.GetColumn("Age")[0]);
+    }
+
+    [Fact]
+    [DisplayName("按列名抽取子集按传入顺序排列")]
+    public void SelectColumns_OrderedByName()
+    {
+        var frame = new MlFrame()
+            .AddColumn("Age", [18, 25])
+            .AddColumn("Score", [0.2, 0.5])
+            .AddColumn("Churn", [0, 1]);
+
+        var selected = frame.SelectColumns(["Churn", "Age"]);
+
+        Assert.Equal(["Churn", "Age"], selected.ColumnNames);
+        Assert.Equal([0, 1], selected.GetColumn("Churn"));
+        Assert.Equal([18, 25], selected.GetColumn("Age"));
+    }
 }
