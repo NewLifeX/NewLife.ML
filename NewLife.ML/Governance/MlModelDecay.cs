@@ -160,8 +160,106 @@ public static class MlModelDecay
     /// <returns>衰减报告</returns>
     public static MlModelDecayReport Evaluate(MlModelInfo info, IMlPredictor predictor, MlFrame frame, String timeColumn, String labelColumn, Int32 windows = 5)
     {
+        if (info == null) throw new ArgumentNullException(nameof(info));
+        if (info.Task == MlTask.MultiLabel) return Evaluate(info, predictor, frame, timeColumn, windows);
+        if (info.Task == MlTask.SurvivalAnalysis || info.Task == MlTask.Clustering || info.Task == MlTask.Forecasting)
+            throw new NotSupportedException($"任务 {info.Task} 的衰减评估需要专用标签结构，请使用对应评估器");
+
         var report = Evaluate(predictor, frame, timeColumn, labelColumn, windows);
         if (info?.Metrics != null && info.Metrics.TryGetValue(report.Metric, out var training))
+        {
+            report.TrainingMetric = training;
+            report.ChangeFromTraining = report.Last - training;
+        }
+
+        return report;
+    }
+
+    /// <summary>评估多标签模型衰减</summary>
+    /// <param name="info">模型元信息，标签名来自 <see cref="MlModelInfo.LabelNames"/></param>
+    /// <param name="predictor">预测器</param>
+    /// <param name="frame">带时间列与多个标签列的样本</param>
+    /// <param name="timeColumn">时间列名</param>
+    /// <param name="windows">时间窗数量，至少 2</param>
+    /// <returns>衰减报告，指标为子集准确率</returns>
+    public static MlModelDecayReport Evaluate(MlModelInfo info, IMlPredictor predictor, MlFrame frame, String timeColumn, Int32 windows = 5)
+    {
+        if (info == null) throw new ArgumentNullException(nameof(info));
+        if (info.Task != MlTask.MultiLabel) throw new ArgumentException("该重载仅用于多标签模型", nameof(info));
+        if (predictor == null) throw new ArgumentNullException(nameof(predictor));
+        if (frame == null) throw new ArgumentNullException(nameof(frame));
+        if (windows < 2) throw new ArgumentOutOfRangeException(nameof(windows), "至少需要 2 个时间窗");
+        if (!frame.TryGetColumn(timeColumn, out var times)) throw new KeyNotFoundException($"不存在时间列[{timeColumn}]");
+
+        var labelNames = info.LabelNames ?? [];
+        if (labelNames.Length == 0) throw new InvalidOperationException("多标签模型缺少标签列信息");
+        foreach (var name in labelNames)
+        {
+            if (!frame.TryGetColumn(name, out _)) throw new KeyNotFoundException($"不存在标签列[{name}]");
+        }
+
+        var rows = new Int32[frame.RowCount];
+        for (var i = 0; i < rows.Length; i++) rows[i] = i;
+        Array.Sort(rows, (a, b) =>
+        {
+            var compare = times[a].CompareTo(times[b]);
+            return compare != 0 ? compare : a.CompareTo(b);
+        });
+
+        var report = new MlModelDecayReport { Metric = "SubsetAccuracy", LowerIsBetter = false };
+        var size = (Int32)Math.Ceiling((Double)rows.Length / windows);
+        for (var w = 0; w < windows; w++)
+        {
+            var start = w * size;
+            var end = Math.Min(rows.Length, start + size);
+            if (start >= end) break;
+
+            var indexes = new Int32[end - start];
+            Array.Copy(rows, start, indexes, 0, indexes.Length);
+            var subset = frame.Subset(indexes);
+            var predictions = predictor.PredictBatch(subset);
+
+            var correct = 0;
+            for (var i = 0; i < indexes.Length; i++)
+            {
+                var expected = new HashSet<Int32>();
+                for (var k = 0; k < labelNames.Length; k++)
+                {
+                    if (subset.GetColumn(labelNames[k])[i] > 0.5) expected.Add(k);
+                }
+
+                var predicted = predictions[i].PositiveLabels ?? [];
+                if (expected.Count != predicted.Length) continue;
+
+                var match = true;
+                foreach (var label in predicted)
+                {
+                    if (!expected.Contains(label))
+                    {
+                        match = false;
+                        break;
+                    }
+                }
+                if (match) correct++;
+            }
+
+            report.Points.Add(new MlModelDecayPoint
+            {
+                Window = w + 1,
+                StartTime = times[indexes[0]],
+                EndTime = times[indexes[indexes.Length - 1]],
+                Count = indexes.Length,
+                Metric = (Double)correct / indexes.Length,
+            });
+        }
+
+        if (report.Points.Count > 0)
+        {
+            report.First = report.Points[0].Metric;
+            report.Last = report.Points[report.Points.Count - 1].Metric;
+            report.Change = report.Last - report.First;
+        }
+        if (info.Metrics != null && info.Metrics.TryGetValue("SubsetAccuracy", out var training))
         {
             report.TrainingMetric = training;
             report.ChangeFromTraining = report.Last - training;

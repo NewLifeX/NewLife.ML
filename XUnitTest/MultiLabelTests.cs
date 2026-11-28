@@ -88,6 +88,35 @@ public class MultiLabelTests
     }
 
     [Fact]
+    [DisplayName("多标签模型按时间窗评估衰减")]
+    public void MultiLabel_DecayByWindow()
+    {
+        var frame = CreateFrame(240);
+        var trainer = new LightGbmMultiLabelTrainer();
+        var info = trainer.Train(frame, null, new MlTrainerOptions
+        {
+            Task = MlTask.MultiLabel,
+            LabelColumns = ["FaultA", "FaultB"],
+            ValidationRatio = 0.2,
+            MaximumIterations = 20,
+            NumberOfLeaves = 7,
+            MinimumExampleCountPerLeaf = 3,
+        });
+
+        var day = new Double[frame.RowCount];
+        for (var i = 0; i < day.Length; i++) day[i] = i;
+        frame.AddColumn("Day", day);
+
+        var report = MlModelDecay.Evaluate(info, trainer, frame, "Day", windows: 4);
+
+        Assert.Equal("SubsetAccuracy", report.Metric);
+        Assert.Equal(4, report.Points.Count);
+        Assert.All(report.Points, p => Assert.InRange(p.Metric, 0, 1));
+        Assert.NotNull(report.TrainingMetric);
+        Assert.Equal(info.Metrics["SubsetAccuracy"], report.TrainingMetric.Value, 6);
+    }
+
+    [Fact]
     [DisplayName("多标签模型保存加载后预测保持一致")]
     public void LightGbmMultiLabel_SaveAndLoad_PredictionsMatch()
     {
