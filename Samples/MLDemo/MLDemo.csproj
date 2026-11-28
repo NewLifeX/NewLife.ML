@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>MLDemo</AssemblyName>
+    <RootNamespace>MLDemo</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\NewLife.ML\NewLife.ML.csproj" />
+    <ProjectReference Include="..\..\NewLife.ML.LightGbm\NewLife.ML.LightGbm.csproj" />
+  </ItemGroup>
+</Project>
