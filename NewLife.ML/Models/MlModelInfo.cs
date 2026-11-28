@@ -1,0 +1,34 @@
+namespace NewLife.ML;
+
+/// <summary>模型元信息</summary>
+/// <remarks>
+/// 元信息与模型二进制分离保存：特征名、标签名、指标等用于展示与校验，模型文件用于预测。
+/// 加载模型时先校验特征列，避免训练与预测的列顺序不一致导致预测结果错位。
+/// </remarks>
+public class MlModelInfo
+{
+    /// <summary>模型名称，默认取标签列名</summary>
+    public String Name { get; set; }
+
+    /// <summary>任务类型</summary>
+    public MlTask Task { get; set; }
+
+    /// <summary>模型版本，用于灰度与回滚</summary>
+    public String Version { get; set; } = "1.0";
+
+    /// <summary>参与训练的特征列名，顺序即模型输入顺序</summary>
+    public String[] FeatureNames { get; set; } = [];
+
+    /// <summary>标签名称。分类任务按类别序号排列，回归任务为空</summary>
+    public String[] LabelNames { get; set; } = [];
+
+    /// <summary>创建时间</summary>
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+    /// <summary>评估指标，键为指标名，值为此如 0.95</summary>
+    public IDictionary<String, Double> Metrics { get; set; } = new Dictionary<String, Double>();
+
+    /// <summary>已重载。输出模型名与主要指标</summary>
+    /// <returns>描述文本</returns>
+    public override String ToString() => $"{Name}[{Task}] {Metrics.Count}项指标";
+}
