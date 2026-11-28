@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Reflection;
 using NewLife.ML;
 using NewLife.ML.LightGbm;
 using Xunit;
@@ -187,6 +188,73 @@ public class LightGbmTests
 
         var sample = new MlFrame().AddColumn("X1", [0.5]);
         Assert.Throws<ArgumentException>(() => trainer.Predict(sample));
+    }
+
+    [Fact]
+    [DisplayName("多分类标签越界或非整数时抛出异常")]
+    public void Multiclass_InvalidLabels_Throw()
+    {
+        var outOfRange = new MlFrame()
+            .AddColumn("X", [1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+            .AddColumn("Label", [0.0, 1.0, 2.0, 0.0, 1.0, 3.0]);
+        var ex = Assert.Throws<ArgumentException>(() => new LightGbmTrainer().Train(outOfRange, "Label", new MlTrainerOptions
+        {
+            Task = MlTask.MulticlassClassification,
+            LabelNames = ["A", "B", "C"],
+            ValidationRatio = 0,
+        }));
+        Assert.Contains("超出类别数", ex.Message);
+
+        var fractional = new MlFrame()
+            .AddColumn("X", [1.0, 2.0, 3.0, 4.0])
+            .AddColumn("Label", [0.0, 1.0, 1.5, 2.0]);
+        var ex2 = Assert.Throws<ArgumentException>(() => new LightGbmTrainer().Train(fractional, "Label", new MlTrainerOptions
+        {
+            Task = MlTask.MulticlassClassification,
+            ValidationRatio = 0,
+        }));
+        Assert.Contains("必须为整数", ex2.Message);
+    }
+
+    [Fact]
+    [DisplayName("适配包公共API不暴露Microsoft.ML类型")]
+    public void Adapter_PublicApi_HasNoMicrosoftMlTypes()
+    {
+        var assembly = typeof(LightGbmTrainer).Assembly;
+        var offenders = new List<String>();
+        foreach (var type in assembly.GetExportedTypes())
+        {
+            CheckType(type, offenders);
+            foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            {
+                CheckType(method.ReturnType, offenders);
+                foreach (var parameter in method.GetParameters()) CheckType(parameter.ParameterType, offenders);
+            }
+            foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)) CheckType(property.PropertyType, offenders);
+            foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)) CheckType(field.FieldType, offenders);
+            foreach (var constructor in type.GetConstructors(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            {
+                foreach (var parameter in constructor.GetParameters()) CheckType(parameter.ParameterType, offenders);
+            }
+        }
+
+        Assert.Empty(offenders);
+    }
+
+    private static void CheckType(Type type, List<String> offenders)
+    {
+        if (type == null) return;
+        if (type.IsByRef || type.IsArray || type.IsPointer)
+        {
+            CheckType(type.GetElementType(), offenders);
+
+            return;
+        }
+        if (type.IsGenericType)
+        {
+            foreach (var argument in type.GetGenericArguments()) CheckType(argument, offenders);
+        }
+        if (type.Namespace != null && type.Namespace.StartsWith("Microsoft.ML", StringComparison.Ordinal)) offenders.Add(type.FullName ?? type.Name);
     }
 
     #region 合成数据
