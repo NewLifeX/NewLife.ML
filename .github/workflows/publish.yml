@@ -29,7 +29,7 @@ jobs:
           10.x
           11.x
     - name: Verify tag matches VersionPrefix
-      # 标签形如 v1.0.2026.1128，两个 csproj 只维护两段 VersionPrefix（1.0）；不一致直接拦下，避免发错版本
+      # 标签形如 v1.0.2026.1128，三个 csproj 只维护两段 VersionPrefix（1.0）；不一致直接拦下，避免发错版本
       if: startsWith(github.ref, 'refs/tags/')
       run: |
         set -euo pipefail
@@ -56,7 +56,7 @@ jobs:
         dotnet pack --no-restore --version-suffix ${{ env.VERSION }} -c Release -o out NewLife.ML.LightGbm/NewLife.ML.LightGbm.csproj
         dotnet pack --no-restore --version-suffix ${{ env.VERSION }} -c Release -o out NewLife.ML.Onnx/NewLife.ML.Onnx.csproj
     - name: Package consumer smoke
-      # 下游只加 PackageReference 的端到端验证：从本地 out 目录装两个包、训练一个极小模型并预测，失败即不发包
+      # 下游只加 PackageReference 的端到端验证：从本地 out 目录装三个包、训练极小模型并加载各适配包，失败即不发包
       shell: bash
       run: |
         set -euo pipefail
@@ -82,6 +82,7 @@ jobs:
         using NewLife.ML;
         using NewLife.ML.Algorithms;
         using NewLife.ML.LightGbm;
+        using NewLife.ML.Onnx;
 
         var frame = new MlFrame();
         var xs = new Double[60];
@@ -115,10 +116,23 @@ jobs:
         var linearInfo = linear.Train(regFrame, "Y", new MlTrainerOptions { Task = MlTask.Regression, ValidationRatio = 0 });
         Console.WriteLine($"[smoke] LinearR2={linearInfo.Metrics["R2"]:F3}");
         if (linearInfo.Metrics["R2"] < 0.99) throw new InvalidOperationException("消费冒烟失败：线性回归结果不符合预期");
+
+        var entity = new SmokeEntity { Amount = 1, Label = 1 };
+        var entityFrame = MlEntityMapper.ToMlFrame(new[] { entity }, "Amount", "Label");
+        Console.WriteLine($"[smoke] EntityColumns={entityFrame.ColumnCount}");
+
+        Console.WriteLine($"[smoke] Onnx={typeof(OnnxModel).Name}");
         Console.WriteLine("[smoke] OK");
+
+        public class SmokeEntity
+        {
+            public Double Amount { get; set; }
+            public Double Label { get; set; }
+        }
         EOF
         dotnet add package NewLife.ML --version "$ver" >/dev/null
         dotnet add package NewLife.ML.LightGbm --version "$ver" >/dev/null
+        dotnet add package NewLife.ML.Onnx --version "$ver" >/dev/null
         dotnet run -c Release
     - name: Publish to GitHub Packages
       id: ghpackages
