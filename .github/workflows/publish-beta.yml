@@ -1,0 +1,51 @@
+name: publish-beta
+
+# 日常预发布：master 分支上有核心包或适配包改动即打包推送，版本后缀带 beta 时分。
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'NewLife.ML/**'
+      - 'NewLife.ML.LightGbm/**'
+  workflow_dispatch:
+
+# GitHub Packages 需要 packages: write，Trusted Publishing 需要 id-token: write
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
+jobs:
+  build-publish:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+    - name: Setup dotNET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: |
+          8.x
+          10.x
+          11.x
+    - name: Restore
+      run: |
+        dotnet restore NewLife.ML/NewLife.ML.csproj
+        dotnet restore NewLife.ML.LightGbm/NewLife.ML.LightGbm.csproj
+    - name: Pack
+      run: |
+        dotnet pack --no-restore --version-suffix $(date "+%Y.%m%d-beta%H%M") -c Release -o out NewLife.ML/NewLife.ML.csproj
+        dotnet pack --no-restore --version-suffix $(date "+%Y.%m%d-beta%H%M") -c Release -o out NewLife.ML.LightGbm/NewLife.ML.LightGbm.csproj
+    - name: NuGet login (OIDC)
+      id: nuget-login
+      continue-on-error: true
+      uses: NuGet/login@v1
+      with:
+        user: BigStone
+    - name: Publish
+      run: |
+        dotnet nuget push ./out/NewLife.ML.[0-9]*.nupkg --skip-duplicate --source https://nuget.pkg.github.com/NewLifeX/index.json --api-key ${{ github.token }}
+        dotnet nuget push ./out/NewLife.ML.LightGbm.*.nupkg --skip-duplicate --source https://nuget.pkg.github.com/NewLifeX/index.json --api-key ${{ github.token }}
+        dotnet nuget push ./out/NewLife.ML.[0-9]*.nupkg --skip-duplicate --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY || secrets.nugetKey }}
+        dotnet nuget push ./out/NewLife.ML.LightGbm.*.nupkg --skip-duplicate --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY || secrets.nugetKey }}
