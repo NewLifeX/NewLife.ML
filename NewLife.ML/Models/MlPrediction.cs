@@ -38,6 +38,12 @@ public class MlPrediction
     /// <summary>多步预测值，按时间顺序排列。仅时序预测任务有效</summary>
     public Double[] Forecast { get; set; } = [];
 
+    /// <summary>多步预测下界，与 <see cref="Forecast"/> 一一对应</summary>
+    public Double[] ForecastLower { get; set; } = [];
+
+    /// <summary>多步预测上界，与 <see cref="Forecast"/> 一一对应</summary>
+    public Double[] ForecastUpper { get; set; } = [];
+
     /// <summary>获取指定类别的得分</summary>
     /// <param name="label">类别序号</param>
     /// <returns>该类别得分，越界时返回 0</returns>
