@@ -1,3 +1,6 @@
+using Microsoft.ML;
+using Microsoft.ML.Trainers.LightGbm;
+
 namespace NewLife.ML.LightGbm;
 
 /// <summary>LightGBM 排序训练器</summary>
@@ -51,8 +54,62 @@ public class LightGbmRanker : IMlTrainer, IMlPredictor
         }
         if (featureNames.Count == 0) throw new InvalidOperationException("至少需要一个特征列");
 
+        var labels = frame.GetColumn(labelColumn);
         SplitGroups(frame, options.GroupColumn, options.ValidationRatio, options.Seed, out var trainRows, out var validationRows);
 
+        var groupIds = BuildGroupIds(frame, options.GroupColumn, out var groupCount);
+        MlModelInfo info;
+        if (frame.RowCount >= 20 && groupCount >= 2)
+        {
+            // LambdaRank：以分组为单位优化 NDCG，适合正常规模的排序样本
+            var ml = new MLContext(options.Seed);
+            var trainView = FrameDataView.Create(frame, featureNames.ToArray(), labels, MlTask.Regression, 2, trainRows, null, groupIds);
+            var evalView = FrameDataView.Create(frame, featureNames.ToArray(), labels, MlTask.Regression, 2, validationRows, null, groupIds);
+
+            var rankingOptions = new LightGbmRankingTrainer.Options
+            {
+                LabelColumnName = "Label",
+                FeatureColumnName = "Features",
+                RowGroupColumnName = "GroupId",
+                NumberOfIterations = options.MaximumIterations,
+                LearningRate = options.LearningRate,
+                NumberOfLeaves = options.NumberOfLeaves,
+                MinimumExampleCountPerLeaf = options.MinimumExampleCountPerLeaf,
+                EarlyStoppingRound = options.EarlyStoppingRounds,
+                Seed = options.Seed,
+                Silent = true,
+            };
+
+            var rankingTrainer = ml.Ranking.Trainers.LightGbm(rankingOptions);
+            options.CancellationToken.ThrowIfCancellationRequested();
+            var transformer = validationRows.Length < frame.RowCount ? rankingTrainer.Fit(trainView, evalView) : rankingTrainer.Fit(trainView);
+            var (ndcg, map) = EvaluateRanking(transformer, evalView, labels, validationRows, groupIds);
+
+            info = new MlModelInfo
+            {
+                Name = !options.ModelName.IsNullOrEmpty() ? options.ModelName : labelColumn,
+                Task = MlTask.Ranking,
+                Version = !options.ModelVersion.IsNullOrEmpty() ? options.ModelVersion : "1.0",
+                FeatureNames = featureNames.ToArray(),
+                LabelNames = [],
+                GroupColumn = options.GroupColumn,
+                CreatedAt = DateTime.Now,
+                Metrics = new Dictionary<String, Double>
+                {
+                    [$"NDCG@{_topK}"] = ndcg,
+                    [$"MAP@{_topK}"] = map,
+                },
+                TrainingRows = frame.RowCount,
+            };
+            if (options.ComputeFingerprint) info.Fingerprint = MlTrainingFingerprint.Compute(frame, info.FeatureNames, labelColumn, options).ToJsonText();
+
+            Info = info;
+            Model = LightGbmModel.Create(transformer, trainView.Schema, info);
+
+            return info;
+        }
+
+        // 小样本兜底：退化为 Pointwise 回归，避免分组过少时排序目标无法收敛
         var trainColumns = new List<String>(featureNames) { labelColumn };
         var evalColumns = new List<String>(featureNames) { labelColumn, options.GroupColumn };
         var trainFrame = frame.SelectColumns(trainColumns).Subset(trainRows);
@@ -66,14 +123,14 @@ public class LightGbmRanker : IMlTrainer, IMlPredictor
         var trainer = new LightGbmTrainer();
         trainer.Train(trainFrame, labelColumn, regressionOptions);
 
-        var (ndcg, map) = EvaluateRanking(trainer, evalFrame, labelColumn, options.GroupColumn);
-        var info = trainer.Info;
+        var (pointNdcg, pointMap) = EvaluateRanking(trainer, evalFrame, labelColumn, options.GroupColumn);
+        info = trainer.Info;
         info.Task = MlTask.Ranking;
         info.GroupColumn = options.GroupColumn;
         info.Metrics = new Dictionary<String, Double>
         {
-            [$"NDCG@{_topK}"] = ndcg,
-            [$"MAP@{_topK}"] = map,
+            [$"NDCG@{_topK}"] = pointNdcg,
+            [$"MAP@{_topK}"] = pointMap,
         };
 
         Info = info;
@@ -148,6 +205,60 @@ public class LightGbmRanker : IMlTrainer, IMlPredictor
         trainRows = train.ToArray();
         validationRows = validation.ToArray();
         if (validationRows.Length == 0) validationRows = trainRows;
+    }
+
+    /// <summary>把分组值映射为连续的分组编号</summary>
+    private static Double[] BuildGroupIds(MlFrame frame, String groupColumn, out Int32 groupCount)
+    {
+        var groups = frame.GetColumn(groupColumn);
+        var map = new Dictionary<Double, Int32>();
+        var ids = new Double[groups.Length];
+        for (var i = 0; i < groups.Length; i++)
+        {
+            if (!map.TryGetValue(groups[i], out var id))
+            {
+                id = map.Count;
+                map[groups[i]] = id;
+            }
+            ids[i] = id;
+        }
+
+        groupCount = map.Count;
+
+        return ids;
+    }
+
+    /// <summary>按分组计算 LambdaRank 的 NDCG@K 与 MAP@K</summary>
+    private static (Double Ndcg, Double Map) EvaluateRanking(ITransformer transformer, IDataView view, Double[] labels, Int32[] rows, Double[] groupIds)
+    {
+        var scored = transformer.Transform(view);
+        var scores = DataViewHelper.ReadColumn<Single>(scored, "Score");
+        var order = new List<Double>();
+        var relevances = new Dictionary<Double, List<Double>>();
+        var values = new Dictionary<Double, List<Double>>();
+        for (var i = 0; i < rows.Length; i++)
+        {
+            var key = groupIds[rows[i]];
+            if (!relevances.TryGetValue(key, out var relevance))
+            {
+                relevance = [];
+                relevances[key] = relevance;
+                values[key] = [];
+                order.Add(key);
+            }
+            relevance.Add(labels[rows[i]]);
+            values[key].Add(scores[i]);
+        }
+
+        var sumNdcg = 0D;
+        var sumMap = 0D;
+        foreach (var key in order)
+        {
+            sumNdcg += RankingMetrics.Ndcg(relevances[key].ToArray(), values[key].ToArray(), _topK);
+            sumMap += RankingMetrics.AveragePrecision(relevances[key].ToArray(), values[key].ToArray(), _topK);
+        }
+
+        return order.Count > 0 ? (sumNdcg / order.Count, sumMap / order.Count) : (0, 0);
     }
 
     /// <summary>按分组计算 NDCG@K 与 MAP@K</summary>
