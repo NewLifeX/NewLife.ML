@@ -35,11 +35,14 @@ public class MonitoringGovernanceTests
 
         var trainer = new MlBaselineTrainer();
         trainer.Train(frame, "Churn", new MlTrainerOptions { Task = MlTask.BinaryClassification, ValidationRatio = 0.2 });
-        var report = MlModelDecay.Evaluate(trainer, frame, "Day", "Churn", 5);
+        trainer.Info.Metrics["AUC"] = 0.9;
+        var report = MlModelDecay.Evaluate(trainer.Info, trainer, frame, "Day", "Churn", 5);
 
         Assert.Equal(5, report.Points.Count);
         Assert.Equal("AUC", report.Metric);
-        Assert.Contains("模型衰减", report.ToMarkdown());
+        Assert.Equal(0.9, report.TrainingMetric);
+        Assert.NotNull(report.ChangeFromTraining);
+        Assert.Contains("训练指标", report.ToMarkdown());
     }
 
     [Fact]

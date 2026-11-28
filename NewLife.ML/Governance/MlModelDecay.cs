@@ -42,6 +42,13 @@ public class MlModelDecayReport
     /// <summary>首尾变化量</summary>
     public Double Change { get; set; }
 
+    /// <summary>训练时记录的指标值；未提供模型元信息时为空</summary>
+    public Double? TrainingMetric { get; set; }
+
+    /// <summary>最后时间窗相对训练指标的变化量（末值 - 训练值）</summary>
+    /// <remarks>指标越大越好时负值表示下降，越小越好时正值表示变差</remarks>
+    public Double? ChangeFromTraining { get; set; }
+
     /// <summary>输出 Markdown</summary>
     /// <returns>Markdown 文本</returns>
     public String ToMarkdown()
@@ -51,6 +58,7 @@ public class MlModelDecayReport
         builder.AppendLine();
         builder.AppendLine($"- 指标：{Metric}（{(LowerIsBetter ? "越小越好" : "越大越好")}）");
         builder.AppendLine($"- 首尾变化：{Change:+0.###;-0.###;0}");
+        if (TrainingMetric != null) builder.AppendLine($"- 训练指标：{TrainingMetric:F4}，末窗相对变化：{ChangeFromTraining:+0.###;-0.###;0}");
         builder.AppendLine();
         builder.AppendLine("| 窗口 | 起始 | 结束 | 样本数 | 指标 |");
         builder.AppendLine("|---:|---:|---:|---:|---:|");
@@ -137,6 +145,26 @@ public static class MlModelDecay
             report.First = report.Points[0].Metric;
             report.Last = report.Points[report.Points.Count - 1].Metric;
             report.Change = report.Last - report.First;
+        }
+
+        return report;
+    }
+
+    /// <summary>评估模型衰减，并对比训练时指标</summary>
+    /// <param name="info">训练得到的模型元信息</param>
+    /// <param name="predictor">预测器</param>
+    /// <param name="frame">带时间列与标签列的样本</param>
+    /// <param name="timeColumn">时间列名</param>
+    /// <param name="labelColumn">标签列名</param>
+    /// <param name="windows">时间窗数量，至少 2</param>
+    /// <returns>衰减报告</returns>
+    public static MlModelDecayReport Evaluate(MlModelInfo info, IMlPredictor predictor, MlFrame frame, String timeColumn, String labelColumn, Int32 windows = 5)
+    {
+        var report = Evaluate(predictor, frame, timeColumn, labelColumn, windows);
+        if (info?.Metrics != null && info.Metrics.TryGetValue(report.Metric, out var training))
+        {
+            report.TrainingMetric = training;
+            report.ChangeFromTraining = report.Last - training;
         }
 
         return report;
