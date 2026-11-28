@@ -67,6 +67,24 @@ public class MonitoringGovernanceTests
     }
 
     [Fact]
+    [DisplayName("模型卡包含回归分群表现")]
+    public void ModelCard_RegressionGroups()
+    {
+        var info = new MlModelInfo { Name = "Price", Task = MlTask.Regression, Version = "1.0" };
+        var groups = new[]
+        {
+            new MlGroupRegressionMetrics { Group = 1, Count = 50, Sufficient = true, MAE = 2.5, RMSE = 3.1 },
+        };
+
+        var card = MlModelCard.CreateRegression(info, groups: groups);
+        var markdown = card.ToMarkdown();
+
+        Assert.Contains("MAE", markdown);
+        Assert.Contains("2.5000", markdown);
+        Assert.Contains("3.1000", markdown);
+    }
+
+    [Fact]
     [DisplayName("模型对比输出排行榜")]
     public void Comparison_RanksCandidates()
     {

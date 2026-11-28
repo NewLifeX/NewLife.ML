@@ -46,8 +46,11 @@ public class MlModelCard
     /// <summary>校准信息</summary>
     public String Calibration { get; set; }
 
-    /// <summary>分群表现</summary>
+    /// <summary>分类分群表现</summary>
     public IList<MlGroupMetrics> Groups { get; set; } = [];
+
+    /// <summary>回归分群表现</summary>
+    public IList<MlGroupRegressionMetrics> RegressionGroups { get; set; } = [];
 
     /// <summary>数据体检摘要</summary>
     public String DataProfile { get; set; }
@@ -86,6 +89,19 @@ public class MlModelCard
         };
     }
 
+    /// <summary>创建回归模型卡</summary>
+    /// <param name="info">模型元信息</param>
+    /// <param name="profile">数据体检报告，可为空</param>
+    /// <param name="groups">回归分群指标，可为空</param>
+    /// <returns>模型卡</returns>
+    public static MlModelCard CreateRegression(MlModelInfo info, MlDataProfile profile = null, IList<MlGroupRegressionMetrics> groups = null)
+    {
+        var card = Create(info, profile);
+        card.RegressionGroups = groups ?? [];
+
+        return card;
+    }
+
     /// <summary>输出 Markdown</summary>
     /// <returns>Markdown 文本</returns>
     public String ToMarkdown()
@@ -120,14 +136,24 @@ public class MlModelCard
         builder.AppendLine($"- 决策阈值：{(DecisionThreshold.HasValue ? DecisionThreshold.Value.ToString("F4") : "0.5（默认）")}");
         builder.AppendLine($"- 概率校准：{(Calibration.IsNullOrEmpty() ? "未校准" : "已校准")}");
 
-        if (Groups.Count > 0)
+        if (Groups.Count > 0 || RegressionGroups.Count > 0)
         {
             builder.AppendLine();
             builder.AppendLine("## 分群表现");
             builder.AppendLine();
-            builder.AppendLine("| 分组 | 样本数 | 样本充足 | 准确率 | F1 |");
-            builder.AppendLine("|---:|---:|---|---:|---:|");
-            foreach (var group in Groups) builder.AppendLine($"| {group.Group:G6} | {group.Count} | {(group.Sufficient ? "是" : "否")} | {group.Accuracy:F4} | {group.F1:F4} |");
+            if (Groups.Count > 0)
+            {
+                builder.AppendLine("| 分组 | 样本数 | 样本充足 | 准确率 | F1 |");
+                builder.AppendLine("|---:|---:|---|---:|---:|");
+                foreach (var group in Groups) builder.AppendLine($"| {group.Group:G6} | {group.Count} | {(group.Sufficient ? "是" : "否")} | {group.Accuracy:F4} | {group.F1:F4} |");
+            }
+            if (RegressionGroups.Count > 0)
+            {
+                if (Groups.Count > 0) builder.AppendLine();
+                builder.AppendLine("| 分组 | 样本数 | 样本充足 | MAE | RMSE |");
+                builder.AppendLine("|---:|---:|---|---:|---:|");
+                foreach (var group in RegressionGroups) builder.AppendLine($"| {group.Group:G6} | {group.Count} | {(group.Sufficient ? "是" : "否")} | {group.MAE:F4} | {group.RMSE:F4} |");
+            }
         }
 
         if (!DataProfile.IsNullOrEmpty())
