@@ -28,6 +28,7 @@ public class IsolationForestPredictor : IMlPredictor
         if (frame == null) throw new ArgumentNullException(nameof(frame));
 
         var names = _model.Info?.FeatureNames ?? throw new InvalidOperationException("模型缺少元信息");
+        frame = MlFeatureReplay.Apply(_model.Info, frame);
         foreach (var name in names)
         {
             if (!frame.TryGetColumn(name, out _)) throw new ArgumentException($"样本缺少特征列[{name}]", nameof(frame));

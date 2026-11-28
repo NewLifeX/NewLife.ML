@@ -34,6 +34,9 @@ public class MlModelInfo
     /// <summary>排序任务的分组列名，用于按组切分与评估</summary>
     public String GroupColumn { get; set; }
 
+    /// <summary>特征变换链 JSON，预测前由适配包自动重放</summary>
+    public String FeaturePipeline { get; set; }
+
     /// <summary>已重载。输出模型名与主要指标</summary>
     /// <returns>描述文本</returns>
     public override String ToString() => $"{Name}[{Task}] {Metrics.Count}项指标";

@@ -44,6 +44,15 @@ public class MlPrediction
     /// <summary>多步预测上界，与 <see cref="Forecast"/> 一一对应</summary>
     public Double[] ForecastUpper { get; set; } = [];
 
+    /// <summary>风险分，越大风险越高。仅生存分析任务有效</summary>
+    public Double RiskScore { get; set; }
+
+    /// <summary>生存曲线时间点，按升序排列，首个点通常为 0</summary>
+    public Double[] SurvivalTimes { get; set; } = [];
+
+    /// <summary>生存曲线概率，与 <see cref="SurvivalTimes"/> 一一对应</summary>
+    public Double[] SurvivalProbabilities { get; set; } = [];
+
     /// <summary>获取指定类别的得分</summary>
     /// <param name="label">类别序号</param>
     /// <returns>该类别得分，越界时返回 0</returns>

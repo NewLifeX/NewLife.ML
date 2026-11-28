@@ -49,6 +49,7 @@ public class LightGbmPredictor : IMlPredictor
     private IList<MlPrediction> PredictRows(MlFrame frame, IList<Int32> rows)
     {
         var info = _model.Info ?? throw new InvalidOperationException("模型缺少元信息");
+        frame = MlFeatureReplay.Apply(info, frame);
         var names = info.FeatureNames;
         if (names == null || names.Length == 0) throw new InvalidOperationException("模型缺少特征列信息");
         foreach (var name in names)
