@@ -87,7 +87,7 @@ public class ForecastTests
         var before = trainer.Predict(new MlFrame());
         var after = new ForecastPredictor(model).Predict(new MlFrame());
         Assert.Equal(before.Forecast, after.Forecast);
-        Assert.Equal(model.Horizon, 5);
+        Assert.Equal(5, model.Horizon);
     }
 
     [Fact]
