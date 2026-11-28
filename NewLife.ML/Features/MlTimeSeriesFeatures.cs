@@ -28,8 +28,11 @@ public class MlTimeSeriesFeatureOptions
     /// <summary>是否生成一阶差分</summary>
     public Boolean AddDiff { get; set; } = true;
 
-    /// <summary>是否生成同比/环比比例</summary>
+    /// <summary>是否生成环比比例</summary>
     public Boolean AddRatio { get; set; } = true;
+
+    /// <summary>同比滞后期，0 表示不生成；例如 12 表示与 12 个时间点前比较</summary>
+    public Int32 YearOverYearLag { get; set; }
 
     /// <summary>是否生成日历特征</summary>
     public Boolean AddCalendar { get; set; } = true;
@@ -40,7 +43,7 @@ public class MlTimeSeriesFeatureOptions
 
 /// <summary>时序特征工厂</summary>
 /// <remarks>
-/// 单指标预测需要把序列转成监督表格。本类按时间排序后生成滞后、滑窗统计、差分、比例与日历特征
+/// 单指标预测需要把序列转成监督表格。本类按时间排序后生成滞后、滑窗统计、差分、环比、同比与日历特征
 /// （星期、月、日、周末、月初与月末），输出可直接交给表格模型训练；支持按门店、设备等分组列分别计算，避免跨序列串值。
 /// </remarks>
 /// <example>
@@ -88,6 +91,7 @@ public static class MlTimeSeriesFeatures
 
         var diff = Fill(frame.RowCount, Double.NaN);
         var ratio = Fill(frame.RowCount, Double.NaN);
+        var yearOverYear = Fill(frame.RowCount, Double.NaN);
         var dayOfWeek = Fill(frame.RowCount, Double.NaN);
         var month = Fill(frame.RowCount, Double.NaN);
         var day = Fill(frame.RowCount, Double.NaN);
@@ -153,6 +157,13 @@ public static class MlTimeSeriesFeatures
                     }
                 }
 
+                if (options.YearOverYearLag > 0 && position >= options.YearOverYearLag)
+                {
+                    var previous = values[rows[position - options.YearOverYearLag]];
+                    if (!Double.IsNaN(previous) && !Double.IsNaN(values[row]) && Math.Abs(previous) > 1e-12)
+                        yearOverYear[row] = (values[row] - previous) / Math.Abs(previous);
+                }
+
                 if (options.AddCalendar && TryToDateTime(times[row], options.TimeKind, out var time))
                 {
                     dayOfWeek[row] = (Int32)time.DayOfWeek;
@@ -175,6 +186,7 @@ public static class MlTimeSeriesFeatures
         }
         if (options.AddDiff) result.AddColumn($"{valueColumn}_diff1", diff);
         if (options.AddRatio) result.AddColumn($"{valueColumn}_pct1", ratio);
+        if (options.YearOverYearLag > 0) result.AddColumn($"{valueColumn}_yoy{options.YearOverYearLag}", yearOverYear);
         if (options.AddCalendar)
         {
             result.AddColumn($"{timeColumn}_dow", dayOfWeek);

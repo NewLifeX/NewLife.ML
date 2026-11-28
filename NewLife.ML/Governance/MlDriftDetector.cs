@@ -112,6 +112,12 @@ public class MlDriftReport
     /// <summary>是否存在告警级漂移</summary>
     public Boolean Drifted { get; set; }
 
+    /// <summary>PSI 预警阈值</summary>
+    public Double WarningThreshold { get; set; }
+
+    /// <summary>PSI 告警阈值</summary>
+    public Double AlertThreshold { get; set; }
+
     /// <summary>输出 Markdown</summary>
     /// <returns>Markdown 文本</returns>
     public String ToMarkdown()
@@ -120,6 +126,7 @@ public class MlDriftReport
         builder.AppendLine("## 漂移检测");
         builder.AppendLine();
         builder.AppendLine($"- 样本行数：{Rows}");
+        builder.AppendLine($"- 阈值：预警 {WarningThreshold:F4}，告警 {AlertThreshold:F4}");
         builder.AppendLine($"- 结论：{(Drifted ? "存在显著漂移" : "未发现显著漂移")}");
         builder.AppendLine();
         builder.AppendLine("| 列 | PSI | KS | Wasserstein | 缺失率 | 等级 |");
@@ -306,7 +313,12 @@ public static class MlDriftDetector
         if (frame == null) throw new ArgumentNullException(nameof(frame));
 
         options ??= new MlDriftOptions();
-        var report = new MlDriftReport { Rows = frame.RowCount };
+        var report = new MlDriftReport
+        {
+            Rows = frame.RowCount,
+            WarningThreshold = options.WarningThreshold,
+            AlertThreshold = options.AlertThreshold,
+        };
         foreach (var column in baseline.Columns)
         {
             if (!frame.TryGetColumn(column.Name, out var values)) continue;

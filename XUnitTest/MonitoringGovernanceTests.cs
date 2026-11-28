@@ -21,6 +21,8 @@ public class MonitoringGovernanceTests
 
         Assert.True(report.Drifted);
         Assert.Contains(report.Features, f => f.Name == "X" && f.Level == MlDriftLevel.Alert);
+        Assert.Equal(0.1, report.WarningThreshold);
+        Assert.Equal(0.25, report.AlertThreshold);
         Assert.Contains("漂移检测", report.ToMarkdown());
     }
 
@@ -43,6 +45,19 @@ public class MonitoringGovernanceTests
         Assert.Equal(0.9, report.TrainingMetric);
         Assert.NotNull(report.ChangeFromTraining);
         Assert.Contains("训练指标", report.ToMarkdown());
+    }
+
+    [Fact]
+    [DisplayName("衰减评估对专用任务给出明确异常")]
+    public void Decay_UnsupportedTask_Throws()
+    {
+        var frame = CreateBinaryFrame(20);
+        var day = new Double[frame.RowCount];
+        for (var i = 0; i < day.Length; i++) day[i] = i;
+        frame.AddColumn("Day", day);
+
+        var info = new MlModelInfo { Task = MlTask.SurvivalAnalysis };
+        Assert.Throws<NotSupportedException>(() => MlModelDecay.Evaluate(info, new MlBaselineTrainer(), frame, "Day", "Churn", 2));
     }
 
     [Fact]

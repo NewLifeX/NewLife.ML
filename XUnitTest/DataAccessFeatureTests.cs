@@ -212,11 +212,13 @@ public class DataAccessFeatureTests
             Lags = [1],
             Windows = [2],
             TimeKind = MlTimeKind.EpochDays,
+            YearOverYearLag = 2,
         });
 
         Assert.Contains("Sales_lag1", result.ColumnNames);
         Assert.Contains("Sales_mean2", result.ColumnNames);
         Assert.Contains("Sales_diff1", result.ColumnNames);
+        Assert.Contains("Sales_yoy2", result.ColumnNames);
         Assert.Contains("Day_dow", result.ColumnNames);
         Assert.Contains("Day_ismonthstart", result.ColumnNames);
         Assert.Contains("Day_ismonthend", result.ColumnNames);
@@ -225,6 +227,7 @@ public class DataAccessFeatureTests
         Assert.Equal(1, result.GetColumn("Sales_lag1")[1]);
         Assert.Equal(1.5, result.GetColumn("Sales_mean2")[2], 6);
         Assert.Equal(1, result.GetColumn("Sales_diff1")[1], 6);
+        Assert.Equal(2, result.GetColumn("Sales_yoy2")[2], 6);
         Assert.False(Double.IsNaN(result.GetColumn("Day_dow")[0]));
         Assert.Equal(1, result.GetColumn("Day_ismonthstart")[0], 6);
         Assert.Equal(0, result.GetColumn("Day_ismonthend")[0], 6);
