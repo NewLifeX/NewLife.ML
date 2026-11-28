@@ -137,14 +137,16 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 </details>
 
 <details>
-<summary><b>Adapters</b> (4 items)</summary>
+<summary><b>Adapters</b> (6 items)</summary>
 
 | Capability | What you get |
 | ---------- | ------------ |
-| LightGBM package | `NewLife.ML.LightGbm` adds boosted-tree training for all three tasks |
-| Clean public API | No Microsoft.ML type appears in public signatures |
+| LightGBM package | `NewLife.ML.LightGbm` adds boosted-tree training for classification, regression, multi-label and ranking |
+| ONNX inference | `NewLife.ML.Onnx` scores text, image, audio and deep models trained elsewhere |
+| Entity mapping | Core `MlEntityMapper` turns entity or POCO lists into `MlFrame` and writes predictions back |
+| Clean public API | No Microsoft.ML or ONNX type appears in public signatures |
 | Runtime data view | `MlFrame` is adapted to `IDataView` with Boolean, Key or Single labels per task |
-| Native isolation | The LightGBM native binary is only pulled in by the adapter package |
+| Native isolation | LightGBM and ONNX native binaries are only pulled in by their adapter packages |
 
 </details>
 
@@ -162,6 +164,7 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 | Explainability | Permutation importance, partial dependence and occlusion contributions |
 | Survival analysis | Cox PH with censoring, C-index and Kaplan-Meier curves |
 | ONNX scoring | Reuse text, image, audio and deep models without training them in .NET |
+| Entity mapping | Entity/POCO lists to `MlFrame` with predictions written back |
 
 </details>
 

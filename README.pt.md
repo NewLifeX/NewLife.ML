@@ -14,10 +14,10 @@
 🌐 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Deutsch](README.de.md) | [日本語](README.ja.md) | [Français](README.fr.md) | [Русский](README.ru.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 <!-- lang:end -->
 
-Aprendizado de máquina para .NET: transforme tabelas de banco de dados e fluxos de eventos em modelos implantáveis de classificação, regressão, agrupamento, detecção de anomalias, previsão e ranking com poucas linhas de código.
+Aprendizado de máquina para .NET: transforme tabelas de banco de dados e fluxos de eventos em modelos implantáveis de classificação, regressão, multirrótulo, ranking, agrupamento, detecção de anomalias, previsão de séries e análise de sobrevivência — além de inferência ONNX para modelos externos, com poucas linhas de código.
 
 Fonte: https://github.com/NewLifeX/NewLife.ML  
-NuGet: `NewLife.ML` · `NewLife.ML.LightGbm`
+NuGet: `NewLife.ML` · `NewLife.ML.LightGbm` · `NewLife.ML.Onnx`
 
 > ℹ️ Esta versão em português é mantida junto com o [English README](README.md); se houver divergência, a versão em inglês prevalece.
 
@@ -145,6 +145,24 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 | API pública limpa | Nenhum tipo Microsoft.ML aparece nas assinaturas públicas |
 | Visão de dados em tempo de execução | `MlFrame` é adaptado para `IDataView` com rótulos Boolean, Key ou Single conforme a tarefa |
 | Isolamento nativo | O binário nativo do LightGBM é trazido apenas pelo pacote adaptador |
+
+</details>
+
+<details>
+<summary><b>Recursos</b> (todos entregues)</summary>
+
+| Recurso | O que você recebe |
+| ------- | ----------------- |
+| Classificação multirrótulo | Modelos binários um-contra-todos com limites por rótulo e métricas micro/macro |
+| Ranking | Aprendizado pointwise com divisão por grupos, NDCG@K e MAP |
+| Agrupamento e PCA | KMeans, DBSCAN com marcação de ruído e PCA com variância explicada |
+| Detecção de anomalias | Isolation forest, regras 3σ/IQR, detecção de picos/quedas/deriva e PR-AUC |
+| Previsão de séries | Divisões temporais, ARIMA(p,d,0), suavização exponencial, defasagens e intervalos |
+| Engenharia de recursos | Valores ausentes, codificações, escala, binning e WOE/IV, salvos com o modelo |
+| Explicabilidade | Importância por permutação, dependência parcial e contribuições por oclusão |
+| Análise de sobrevivência | Cox PH com censura, C-index e curvas de Kaplan-Meier |
+| Pontuação ONNX | Reutiliza modelos de texto, imagem, áudio e profundos sem treiná-los no .NET |
+| Mapeamento de entidades | Listas de entidades/POCO para `MlFrame` e previsões gravadas de volta |
 
 </details>
 

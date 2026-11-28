@@ -14,10 +14,10 @@
 🌐 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Deutsch](README.de.md) | [日本語](README.ja.md) | [Français](README.fr.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 <!-- lang:end -->
 
-Aprendizaje automático para .NET: convierta tablas de bases de datos y flujos de eventos en modelos desplegables de clasificación, regresión, agrupamiento, detección de anomalías, pronóstico y ranking con unas pocas líneas de código.
+Aprendizaje automático para .NET: convierta tablas de bases de datos y flujos de eventos en modelos desplegables de clasificación, regresión, multietiqueta, ranking, agrupamiento, detección de anomalías, pronóstico de series y análisis de supervivencia — además de inferencia ONNX para modelos externos, con unas pocas líneas de código.
 
 Fuente: https://github.com/NewLifeX/NewLife.ML  
-NuGet: `NewLife.ML` · `NewLife.ML.LightGbm`
+NuGet: `NewLife.ML` · `NewLife.ML.LightGbm` · `NewLife.ML.Onnx`
 
 > ℹ️ Esta versión en español se mantiene junto al [English README](README.md); si ambas difieren, prevalece la versión en inglés.
 
@@ -145,6 +145,24 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 | API pública limpia | Ningún tipo de Microsoft.ML aparece en las firmas públicas |
 | Vista de datos en tiempo de ejecución | `MlFrame` se adapta a `IDataView` con etiquetas Boolean, Key o Single según la tarea |
 | Aislamiento nativo | El binario nativo de LightGBM solo lo incorpora el paquete adaptador |
+
+</details>
+
+<details>
+<summary><b>Capacidades</b> (todas entregadas)</summary>
+
+| Capacidad | Qué obtiene |
+| --------- | ----------- |
+| Clasificación multietiqueta | Modelos binarios uno-contra-resto con umbrales por etiqueta y métricas micro/macro |
+| Ranking | Aprendizaje pointwise con división por grupos, NDCG@K y MAP |
+| Agrupamiento y PCA | KMeans, DBSCAN con marca de ruido y PCA con varianza explicada |
+| Detección de anomalías | Isolation forest, reglas 3σ/IQR, detección de picos/caídas/deriva y PR-AUC |
+| Pronóstico de series | Divisiones temporales, ARIMA(p,d,0), suavizado exponencial, rezagos e intervalos |
+| Ingeniería de características | Valores faltantes, codificaciones, escalado, binning y WOE/IV, guardados con el modelo |
+| Explicabilidad | Importancia por permutación, dependencia parcial y contribuciones por oclusión |
+| Análisis de supervivencia | Cox PH con censura, C-index y curvas de Kaplan-Meier |
+| Puntuación ONNX | Reutiliza modelos de texto, imagen, audio y profundos sin entrenarlos en .NET |
+| Mapeo de entidades | Listas de entidades/POCO a `MlFrame` con predicciones escritas de vuelta |
 
 </details>
 

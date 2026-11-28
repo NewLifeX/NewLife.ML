@@ -14,10 +14,10 @@
 🌐 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Deutsch](README.de.md) | [日本語](README.ja.md) | [Français](README.fr.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [العربية](README.ar.md)
 <!-- lang:end -->
 
-.NET용 머신러닝: 데이터베이스 테이블과 이벤트 스트림을 몇 줄의 코드로 분류, 회귀, 군집화, 이상 탐지, 시계열 예측, 순위 모델로 바꿉니다.
+.NET용 머신러닝: 데이터베이스 테이블과 이벤트 스트림을 분류, 회귀, 다중 레이블, 순위 학습, 군집화, 이상 탐지, 시계열 예측, 생존 분석 모델로 배포하고, 외부 모델은 ONNX 추론으로 재사용합니다. 몇 줄의 코드면 충분합니다.
 
 출처: https://github.com/NewLifeX/NewLife.ML  
-NuGet: `NewLife.ML` · `NewLife.ML.LightGbm`
+NuGet: `NewLife.ML` · `NewLife.ML.LightGbm` · `NewLife.ML.Onnx`
 
 > ℹ️ 이 한국어판은 [English README](README.md)와 함께 유지 관리합니다. 두 내용이 다를 경우 영어판을 공식 기준으로 삼습니다.
 
@@ -145,6 +145,24 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 | 깔끔한 공개 API | 공개 시그니처에 Microsoft.ML 형식이 나타나지 않습니다 |
 | 런타임 데이터 뷰 | `MlFrame`은 작업에 따라 Boolean, Key 또는 Single 레이블의 `IDataView`로 변환됩니다 |
 | 네이티브 격리 | LightGBM 네이티브 바이너리는 어댑터 패키지에서만 가져옵니다 |
+
+</details>
+
+<details>
+<summary><b>기능 목록</b> (전체 제공)</summary>
+
+| 기능 | 제공 내용 |
+| ---- | --------- |
+| 다중 레이블 분류 | 레이블별 임계값과 micro/macro 지표를 갖는 One-vs-Rest 이진 모델 |
+| 순위 학습 | 그룹 분할 기반 Pointwise 학습, NDCG@K 및 MAP |
+| 군집화와 PCA | KMeans, 노이즈 표시 DBSCAN, 설명 분산 PCA |
+| 이상 탐지 | Isolation Forest, 3σ/IQR, 급증·급감·드리프트 탐지, PR-AUC |
+| 시계열 예측 | 시간 기준 분할, ARIMA(p,d,0), 지수 평활, 시차 특징, 예측 구간 |
+| 특징 공학 | 결측값, 인코딩, 스케일링, 구간화, WOE/IV를 모델과 함께 저장 |
+| 설명 가능성 | 순열 중요도, 부분 의존, 가림 기반 단일 샘플 기여 |
+| 생존 분석 | 중도절단을 처리하는 Cox PH, C-index, Kaplan-Meier 곡선 |
+| ONNX 추론 | 텍스트·이미지·오디오·딥러닝 모델을 .NET에서 학습하지 않고 재사용 |
+| 엔티티 매핑 | 엔티티/POCO 목록을 `MlFrame`으로 변환하고 예측 결과를 기록 |
 
 </details>
 

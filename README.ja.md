@@ -14,10 +14,10 @@
 🌐 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Deutsch](README.de.md) | [Français](README.fr.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 <!-- lang:end -->
 
-.NET 向け機械学習ライブラリ：データベースのテーブルやイベントストリームを、数行のコードで分類・回帰・クラスタリング・異常検知・時系列予測・ランキングのモデルに変換します。
+.NET 向け機械学習ライブラリ：データベースのテーブルやイベントストリームを、分類・回帰・マルチラベル・ランキング・クラスタリング・異常検知・時系列予測・生存分析の実運用モデルに変換し、外部モデルは ONNX 推論で再利用できます。数行のコードで始められます。
 
 ソース: https://github.com/NewLifeX/NewLife.ML  
-NuGet: `NewLife.ML` · `NewLife.ML.LightGbm`
+NuGet: `NewLife.ML` · `NewLife.ML.LightGbm` · `NewLife.ML.Onnx`
 
 > ℹ️ この日本語版は [English README](README.md) と同時に保守しています。内容が異なる場合は英語版を正式な基準とします。
 
@@ -145,6 +145,24 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 | クリーンな公開 API | 公開シグネチャに Microsoft.ML の型は登場しません |
 | 実行時データビュー | `MlFrame` はタスクに応じて Boolean、Key、Single ラベルの `IDataView` に変換されます |
 | ネイティブの分離 | LightGBM のネイティブバイナリはアダプターパッケージだけが取り込みます |
+
+</details>
+
+<details>
+<summary><b>機能一覧</b>（すべて提供済み）</summary>
+
+| 機能 | 得られるもの |
+| ---- | ------------ |
+| マルチラベル分類 | ラベルごとの閾値を持つ One-vs-Rest 二値モデルと micro/macro 指標 |
+| ランキング | グループ分割による Pointwise 学習、NDCG@K と MAP |
+| クラスタリングと PCA | KMeans、ノイズ付き DBSCAN、寄与率付き PCA |
+| 異常検知 | 孤立森、3σ/IQR、急増・急減・ドリフト検知、PR-AUC |
+| 時系列予測 | 時系列分割、ARIMA(p,d,0)、指数平滑、ラグ特徴、予測区間 |
+| 特徴量エンジニアリング | 欠損値、エンコーディング、スケーリング、ビニング、WOE/IV をモデルと保存 |
+| 説明可能性 | 置換重要度、部分依存、オクルージョンによる単一サンプル寄与 |
+| 生存分析 | 打ち切り対応の Cox PH、C-index、Kaplan-Meier 曲線 |
+| ONNX 推論 | テキスト・画像・音声・深層モデルを .NET 内で学習せず再利用 |
+| エンティティマッピング | エンティティ/POCO リストを `MlFrame` に変換し予測を書き戻し |
 
 </details>
 

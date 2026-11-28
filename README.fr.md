@@ -14,10 +14,10 @@
 🌐 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Deutsch](README.de.md) | [日本語](README.ja.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 <!-- lang:end -->
 
-Apprentissage automatique pour .NET : transformez des tables de base de données et des flux d'événements en modèles déployables de classification, régression, regroupement, détection d'anomalies, prévision et classement avec quelques lignes de code.
+Apprentissage automatique pour .NET : transformez des tables de base de données et des flux d'événements en modèles déployables de classification, régression, multi-étiquettes, classement, regroupement, détection d'anomalies, prévision de séries et analyse de survie — plus l'inférence ONNX pour les modèles externes, en quelques lignes de code.
 
 Source : https://github.com/NewLifeX/NewLife.ML  
-NuGet : `NewLife.ML` · `NewLife.ML.LightGbm`
+NuGet : `NewLife.ML` · `NewLife.ML.LightGbm` · `NewLife.ML.Onnx`
 
 > ℹ️ Cette version française est maintenue avec le [English README](README.md) ; en cas de divergence, la version anglaise fait foi.
 
@@ -145,6 +145,24 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 | API publique propre | Aucun type Microsoft.ML n'apparaît dans les signatures publiques |
 | Vue de données à l'exécution | `MlFrame` est adapté à `IDataView` avec des étiquettes Boolean, Key ou Single selon la tâche |
 | Isolation native | Le binaire natif LightGBM n'est tiré que par le package adaptateur |
+
+</details>
+
+<details>
+<summary><b>Capacités</b> (toutes livrées)</summary>
+
+| Capacité | Ce que vous obtenez |
+| -------- | ------------------- |
+| Classification multi-étiquettes | Modèles binaires un-contre-tous avec seuils par étiquette et métriques micro/macro |
+| Ranking | Apprentissage pointwise avec découpage par groupes, NDCG@K et MAP |
+| Regroupement et PCA | KMeans, DBSCAN avec marquage du bruit, PCA avec variance expliquée |
+| Détection d'anomalies | Isolation forest, règles 3σ/IQR, détection de pics/chutes/dérives et PR-AUC |
+| Prévision de séries | Découpage temporel, ARIMA(p,d,0), lissage exponentiel, variables retardées et intervalles |
+| Ingénierie des caractéristiques | Valeurs manquantes, encodages, mise à l'échelle, binning et WOE/IV, enregistrés avec le modèle |
+| Explicabilité | Importance par permutation, dépendance partielle et contributions par occlusion |
+| Analyse de survie | Cox PH avec censure, C-index et courbes de Kaplan-Meier |
+| Scoring ONNX | Réutilise les modèles texte, image, audio et profonds sans les entraîner dans .NET |
+| Mappage d'entités | Listes d'entités/POCO vers `MlFrame` et prédictions réécrites |
 
 </details>
 

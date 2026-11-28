@@ -14,10 +14,10 @@
 🌐 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [日本語](README.ja.md) | [Français](README.fr.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 <!-- lang:end -->
 
-Machine Learning für .NET: Verwandeln Sie Datenbanktabellen und Ereignisströme mit wenigen Codezeilen in einsatzbereite Modelle für Klassifikation, Regression, Clustering, Anomalieerkennung, Prognose und Ranking.
+Machine Learning für .NET: Verwandeln Sie Datenbanktabellen und Ereignisströme in einsatzbereite Modelle für Klassifikation, Regression, Multilabel, Ranking, Clustering, Anomalieerkennung, Prognose und Survival-Analyse – plus ONNX-Inferenz für externe Modelle, mit wenigen Codezeilen.
 
 Quelle: https://github.com/NewLifeX/NewLife.ML  
-NuGet: `NewLife.ML` · `NewLife.ML.LightGbm`
+NuGet: `NewLife.ML` · `NewLife.ML.LightGbm` · `NewLife.ML.Onnx`
 
 > ℹ️ Diese deutsche Version wird zusammen mit dem [English README](README.md) gepflegt; bei Abweichungen gilt die englische Fassung.
 
@@ -145,6 +145,24 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 | Saubere öffentliche API | Kein Microsoft.ML-Typ erscheint in öffentlichen Signaturen |
 | Laufzeit-Datenansicht | `MlFrame` wird je nach Aufgabe mit Boolean-, Key- oder Single-Labels an `IDataView` angebunden |
 | Native Isolation | Die native LightGBM-Binärdatei wird nur vom Adapterpaket eingebunden |
+
+</details>
+
+<details>
+<summary><b>Funktionsumfang</b> (vollständig geliefert)</summary>
+
+| Fähigkeit | Nutzen |
+| --------- | ------ |
+| Multilabel-Klassifikation | One-vs-Rest-Binärmodelle mit Schwellenwerten je Label sowie Mikro-/Makro-Metriken |
+| Ranking | Pointwise Learning-to-Rank mit gruppenweisem Split, NDCG@K und MAP |
+| Clustering und PCA | KMeans, DBSCAN mit Rauschmarkierung, PCA mit erklärter Varianz |
+| Anomalieerkennung | Isolation Forest, 3σ/IQR-Regeln, Spike-/Drop-/Drift-Erkennung und PR-AUC |
+| Zeitreihenprognose | Zeitorientierte Splits, ARIMA(p,d,0), exponentielle Glättung, Lag-Merkmale und Intervalle |
+| Feature Engineering | Fehlende Werte, Encodings, Skalierung, Binning und WOE/IV, mit dem Modell gespeichert |
+| Erklärbarkeit | Permutationswichtigkeit, partielle Abhängigkeit und Okklusionsbeiträge |
+| Survival-Analyse | Cox PH mit Zensierung, C-Index und Kaplan-Meier-Kurven |
+| ONNX-Scoring | Text-, Bild-, Audio- und Deep-Modelle ohne Training in .NET wiederverwenden |
+| Entitätszuordnung | Entitäts-/POCO-Listen zu `MlFrame` und Vorhersagen zurückgeschrieben |
 
 </details>
 

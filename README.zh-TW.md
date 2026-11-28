@@ -14,10 +14,10 @@
 🌐 [English](README.md) | [简体中文](README.zh-CN.md) | [Español](README.es.md) | [Deutsch](README.de.md) | [日本語](README.ja.md) | [Français](README.fr.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 <!-- lang:end -->
 
-.NET 機器學習庫：把資料庫資料表與事件流變成可部署的分類、迴歸、聚類、異常偵測、時序預測與排序模型，業務程式碼只寫四步。
+.NET 機器學習庫：把資料庫資料表與事件流變成可部署的分類、迴歸、多標籤、排序、聚類、異常偵測、時序預測與生存分析模型，並透過 ONNX 復用外部訓練成果，業務程式碼只寫四步。
 
 原始碼：https://github.com/NewLifeX/NewLife.ML  
-NuGet：`NewLife.ML` · `NewLife.ML.LightGbm`
+NuGet：`NewLife.ML` · `NewLife.ML.LightGbm` · `NewLife.ML.Onnx`
 
 > ℹ️ 本繁體中文版與 [English README](README.md) 同批維護；若兩者內容不一致，以英文版為對外口徑。
 
@@ -145,6 +145,24 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 | 乾淨的公共 API | 公共簽名裡不出現任何 Microsoft.ML 型別 |
 | 執行時資料視圖 | `MlFrame` 按任務轉成 Boolean、Key 或 Single 標籤的資料視圖 |
 | 原生隔離 | LightGBM 原生庫只由適配套件引入 |
+
+</details>
+
+<details>
+<summary><b>能力清單</b>（已全部交付）</summary>
+
+| 能力 | 價值 |
+| ---- | ---- |
+| 多標籤分類 | OvR 二分類器組合，每標籤獨立閾值與微/巨集指標 |
+| 排序 | Pointwise 排序訓練，分組切分與 NDCG@K、MAP |
+| 聚類與降維 | KMeans、DBSCAN（噪聲標記）、PCA（解釋方差比） |
+| 異常偵測 | 孤立森林、3σ/IQR、突增突降與漂移，PR-AUC 評估 |
+| 時序預測 | 按時間切分、ARIMA(p,d,0)、指數平滑、滯後特徵與預測區間 |
+| 特徵工程 | 缺失值、編碼、縮放、分箱、WOE/IV，隨模型保存並自動重放 |
+| 可解釋 | 置換重要性、部分依賴、遮擋法單樣本貢獻 |
+| 生存分析 | Cox PH 處理刪失樣本，C-index 與 KM 曲線 |
+| ONNX 推理 | 復用文字、圖像、音訊與深度模型，不在 .NET 內訓練 |
+| 實體映射 | 實體/POCO 列表轉 `MlFrame` 並回寫預測 |
 
 </details>
 

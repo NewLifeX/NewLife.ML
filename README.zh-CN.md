@@ -139,14 +139,16 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 </details>
 
 <details>
-<summary><b>适配器</b>（4 项）</summary>
+<summary><b>适配器</b>（6 项）</summary>
 
 | 能力 | 价值 |
 | ---- | ---- |
-| LightGBM 包 | `NewLife.ML.LightGbm` 提供三种任务的梯度提升树训练 |
-| 干净的公共 API | 公共签名里不出现任何 Microsoft.ML 类型 |
+| LightGBM 包 | `NewLife.ML.LightGbm` 提供分类、回归、多标签与排序的梯度提升树训练 |
+| ONNX 推理 | `NewLife.ML.Onnx` 复用外部训练的文本、图像、音频与深度模型 |
+| 实体映射 | 核心 `MlEntityMapper` 把实体/POCO 列表转 `MlFrame`，预测结果写回实体 |
+| 干净的公共 API | 公共签名里不出现任何 Microsoft.ML 或 ONNX 类型 |
 | 运行时数据视图 | `MlFrame` 按任务转成 Boolean、Key 或 Single 标签的数据视图 |
-| 原生隔离 | LightGBM 原生库只由适配包引入 |
+| 原生隔离 | LightGBM 与 ONNX 原生库只由各自适配包引入 |
 
 </details>
 
@@ -164,6 +166,7 @@ var predictions = new LightGbmPredictor(model).PredictBatch(sample);
 | 可解释 | 置换重要性、部分依赖、遮挡法单样本贡献 |
 | 生存分析 | Cox PH 处理删失样本，C-index 与 KM 曲线 |
 | ONNX 推理 | 复用文本、图像、音频与深度模型，不在 .NET 内训练 |
+| 实体映射 | 实体/POCO 列表转 `MlFrame` 并回写预测 |
 
 </details>
 
