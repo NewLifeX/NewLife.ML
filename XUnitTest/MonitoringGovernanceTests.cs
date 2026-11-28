@@ -232,12 +232,17 @@ public class MonitoringGovernanceTests
         var baseline = MlDriftDetector.Fit(CreateBinaryFrame(50));
         var drift = MlDriftDetector.Detect(baseline, CreateBinaryFrame(50));
         var card = MlModelCard.Create(new MlModelInfo { Name = "Churn", Task = MlTask.BinaryClassification });
+        var version = new MlModelVersionComparison { Name = "Churn", VersionA = "v1", VersionB = "v2" };
+        version.MetricsA["AUC"] = 0.70;
+        version.MetricsB["AUC"] = 0.80;
+        version.Deltas["AUC"] = 0.10;
 
-        var report = MlReportWriter.Build(profile, drift, card);
+        var report = MlReportWriter.Build(profile, drift, card, version);
 
         Assert.Contains("数据体检", report);
         Assert.Contains("漂移检测", report);
         Assert.Contains("模型卡", report);
+        Assert.Contains("模型版本对比", report);
     }
 
     [Fact]

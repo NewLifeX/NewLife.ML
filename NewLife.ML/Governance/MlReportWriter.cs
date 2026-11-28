@@ -34,6 +34,7 @@ public static class MlReportWriter
                 MlDriftReport drift => drift.ToMarkdown(),
                 MlModelCard card => card.ToMarkdown(),
                 MlModelComparisonResult comparison => comparison.ToMarkdown(),
+                MlModelVersionComparison version => version.ToMarkdown(),
                 MlSearchResult search => search.ToMarkdown(),
                 MlModelDecayReport decay => decay.ToMarkdown(),
                 String value => value,
