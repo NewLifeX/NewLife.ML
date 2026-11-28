@@ -23,6 +23,12 @@ public class MlGroupMetrics
 
     /// <summary>F1</summary>
     public Double F1 { get; set; }
+
+    /// <summary>准确率 95% 置信区间下界（Wilson）</summary>
+    public Double AccuracyLower { get; set; }
+
+    /// <summary>准确率 95% 置信区间上界（Wilson）</summary>
+    public Double AccuracyUpper { get; set; }
 }
 
 /// <summary>分组回归指标</summary>
@@ -42,6 +48,12 @@ public class MlGroupRegressionMetrics
 
     /// <summary>均方根误差</summary>
     public Double RMSE { get; set; }
+
+    /// <summary>MAE 95% 置信区间下界</summary>
+    public Double MAELower { get; set; }
+
+    /// <summary>MAE 95% 置信区间上界</summary>
+    public Double MAEUpper { get; set; }
 }
 
 /// <summary>分群评估</summary>
@@ -104,6 +116,7 @@ public static class MlGroupEvaluator
             }
 
             var metrics = ClassificationMetrics.Compute(expectedValues, predictedValues, classCount);
+            var (lower, upper) = Wilson(metrics.Accuracy, indexes.Count);
             result.Add(new MlGroupMetrics
             {
                 Group = pair.Key,
@@ -113,6 +126,8 @@ public static class MlGroupEvaluator
                 Precision = metrics.Precision,
                 Recall = metrics.Recall,
                 F1 = metrics.F1,
+                AccuracyLower = lower,
+                AccuracyUpper = upper,
             });
         }
 
@@ -158,6 +173,7 @@ public static class MlGroupEvaluator
             }
 
             var metrics = RegressionMetrics.Compute(expectedValues, predictedValues);
+            var (lower, upper) = MeanConfidence(expectedValues, predictedValues, metrics.MAE);
             result.Add(new MlGroupRegressionMetrics
             {
                 Group = pair.Key,
@@ -165,11 +181,41 @@ public static class MlGroupEvaluator
                 Sufficient = indexes.Count >= minSamples,
                 MAE = metrics.MAE,
                 RMSE = metrics.RMSE,
+                MAELower = lower,
+                MAEUpper = upper,
             });
         }
 
         result.Sort((a, b) => a.Group.CompareTo(b.Group));
 
         return result;
+    }
+
+    private static (Double Lower, Double Upper) Wilson(Double proportion, Int32 count, Double z = 1.96)
+    {
+        if (count <= 0) return (0, 0);
+
+        var denominator = 1 + z * z / count;
+        var center = (proportion + z * z / (2 * count)) / denominator;
+        var margin = z * Math.Sqrt(proportion * (1 - proportion) / count + z * z / (4 * count * count)) / denominator;
+
+        return (Math.Max(0, center - margin), Math.Min(1, center + margin));
+    }
+
+    private static (Double Lower, Double Upper) MeanConfidence(Double[] expected, Double[] predicted, Double mean)
+    {
+        var count = expected.Length;
+        if (count <= 1) return (mean, mean);
+
+        var variance = 0D;
+        for (var i = 0; i < count; i++)
+        {
+            var diff = Math.Abs(expected[i] - predicted[i]) - mean;
+            variance += diff * diff;
+        }
+        variance /= count - 1;
+
+        var margin = 1.96 * Math.Sqrt(variance / count);
+        return (Math.Max(0, mean - margin), mean + margin);
     }
 }

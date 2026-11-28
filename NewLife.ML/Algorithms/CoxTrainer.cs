@@ -132,8 +132,10 @@ public class CoxTrainer : IMlTrainer, IMlPredictor
         var beta = new Double[dimension];
         var maxIterations = options.MaximumIterations > 0 ? options.MaximumIterations : 100;
         var lambda = Math.Max(options.L2Regularization, 1e-8);
+        options.CancellationToken.ThrowIfCancellationRequested();
         for (var iteration = 0; iteration < maxIterations; iteration++)
         {
+            options.CancellationToken.ThrowIfCancellationRequested();
             var gradient = new Double[dimension];
             var information = new Double[dimension][];
             for (var i = 0; i < dimension; i++) information[i] = new Double[dimension];
@@ -188,13 +190,27 @@ public class CoxTrainer : IMlTrainer, IMlPredictor
 
             var step = LinearAlgebra.Solve(information, gradient);
             var maxStep = 0D;
+            var betaNorm = 0D;
             for (var k = 0; k < dimension; k++)
             {
                 beta[k] += step[k];
                 var abs = Math.Abs(step[k]);
                 if (abs > maxStep) maxStep = abs;
+                betaNorm += beta[k] * beta[k];
             }
             if (maxStep < 1e-8) break;
+
+            options.Progress?.Report(new MlTrainingProgress
+            {
+                Stage = "train",
+                Iteration = iteration + 1,
+                TotalIterations = maxIterations,
+                Metrics = new Dictionary<String, Double>
+                {
+                    ["Step"] = maxStep,
+                    ["BetaNorm"] = Math.Sqrt(betaNorm),
+                },
+            });
         }
 
         return beta;

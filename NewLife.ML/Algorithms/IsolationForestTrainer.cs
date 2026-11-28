@@ -44,12 +44,21 @@ public class IsolationForestTrainer : IMlTrainer, IMlPredictor
         var depthLimit = (Int32)Math.Ceiling(Math.Log(sampleSize, 2));
 
         var model = new IsolationForestModel { SampleSize = sampleSize };
+        forestOptions.CancellationToken.ThrowIfCancellationRequested();
         for (var t = 0; t < forestOptions.TreeCount; t++)
         {
+            forestOptions.CancellationToken.ThrowIfCancellationRequested();
             var indices = MlDataSplit.Shuffle(points.Length, forestOptions.Seed + t * 7919);
             var sample = new Double[sampleSize][];
             for (var i = 0; i < sampleSize; i++) sample[i] = points[indices[i]];
             model.Trees.Add(BuildTree(sample, depthLimit, new Random(forestOptions.Seed + t * 104729)));
+
+            forestOptions.Progress?.Report(new MlTrainingProgress
+            {
+                Stage = "train",
+                Iteration = t + 1,
+                TotalIterations = forestOptions.TreeCount,
+            });
         }
 
         var scores = new Double[points.Length];

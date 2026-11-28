@@ -96,6 +96,10 @@ public class LightGbmTrainer : IMlTrainer, IMlPredictor
             metrics = EvaluateRegression(transformer, evalView, labels, evalRows, out expectedValues, out predictedValues);
         }
 
+        var treesPerIteration = task == MlTask.MulticlassClassification ? Math.Max(1, classCount) : 1;
+        var bestIteration = ResolveBestIteration(transformer, treesPerIteration);
+        if (bestIteration > 0) metrics["BestIteration"] = bestIteration;
+
         options.Progress?.Report(new MlTrainingProgress { Stage = "evaluate", TotalIterations = options.MaximumIterations, Metrics = metrics });
 
         var info = new MlModelInfo
@@ -234,6 +238,39 @@ public class LightGbmTrainer : IMlTrainer, IMlPredictor
     #endregion
 
     #region 指标评估
+    private static Int32 ResolveBestIteration(ITransformer transformer, Int32 treesPerIteration)
+    {
+        try
+        {
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            var model = transformer?.GetType().GetProperty("Model", flags)?.GetValue(transformer);
+
+            // 二分类模型外面包了一层概率校准器，真正的树模型在 SubModel；
+            // 显式接口实现会让同名属性出现多个，优先取强类型的那一个
+            if (model != null)
+            {
+                foreach (var property in model.GetType().GetProperties(flags))
+                {
+                    if (property.Name != "SubModel" || property.PropertyType == typeof(Object)) continue;
+
+                    model = property.GetValue(model);
+                    break;
+                }
+            }
+
+            var ensemble = model?.GetType().GetProperty("TrainedTreeEnsemble", flags)?.GetValue(model);
+            var trees = ensemble?.GetType().GetProperty("Trees", flags)?.GetValue(ensemble) as System.Collections.ICollection;
+            if (trees == null) return 0;
+
+            return treesPerIteration > 0 ? trees.Count / treesPerIteration : trees.Count;
+        }
+        catch
+        {
+            // 不同 ML.NET 版本的模型参数结构可能变化，取不到时不影响训练
+            return 0;
+        }
+    }
+
     private static IDictionary<String, Double> EvaluateBinary(ITransformer model, IDataView view, Double[] labels, Int32[] rows)
     {
         var scored = model.Transform(view);

@@ -45,8 +45,11 @@ public class KMeansTrainer : IMlTrainer, IMlPredictor
         var labels = new Int32[points.Length];
         var iterations = 0;
         var maxIterations = kOptions.MaximumIterations > 0 ? kOptions.MaximumIterations : 100;
+        kOptions.CancellationToken.ThrowIfCancellationRequested();
+        kOptions.Progress?.Report(new MlTrainingProgress { Stage = "train", TotalIterations = maxIterations, Message = $"KMeans {kOptions.ClusterCount} 簇" });
         for (var iteration = 0; iteration < maxIterations; iteration++)
         {
+            kOptions.CancellationToken.ThrowIfCancellationRequested();
             iterations = iteration + 1;
             for (var i = 0; i < points.Length; i++) labels[i] = Nearest(centers, points[i]);
 
@@ -90,6 +93,14 @@ public class KMeansTrainer : IMlTrainer, IMlPredictor
                     centers[i][j] = value;
                 }
             }
+
+            kOptions.Progress?.Report(new MlTrainingProgress
+            {
+                Stage = "train",
+                Iteration = iterations,
+                TotalIterations = maxIterations,
+                Metrics = new Dictionary<String, Double> { ["Shift"] = shift },
+            });
 
             if (shift < kOptions.Tolerance) break;
         }

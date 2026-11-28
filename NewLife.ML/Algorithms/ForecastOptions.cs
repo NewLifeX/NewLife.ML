@@ -51,6 +51,8 @@ public class ForecastOptions : MlTrainerOptions
             result.ModelName = options.ModelName;
             result.ModelVersion = options.ModelVersion;
             result.ValidationRatio = options.ValidationRatio;
+            result.Progress = options.Progress;
+            result.CancellationToken = options.CancellationToken;
         }
 
         return result;

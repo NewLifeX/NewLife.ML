@@ -42,6 +42,8 @@ public class ForecastTrainer : IMlTrainer, IMlPredictor
 
         var values = OrderValues(frame, forecastOptions.TimeColumn, target);
         if (values.Length < 10) throw new InvalidOperationException($"历史序列至少需要 10 个点，当前 {values.Length}");
+        forecastOptions.CancellationToken.ThrowIfCancellationRequested();
+        forecastOptions.Progress?.Report(new MlTrainingProgress { Stage = "prepare", Message = $"历史 {values.Length} 点" });
 
         var arOrder = forecastOptions.ArOrder;
         var differenceOrder = forecastOptions.DifferenceOrder;
@@ -59,6 +61,7 @@ public class ForecastTrainer : IMlTrainer, IMlPredictor
 
         var trainValues = new Double[trainLength];
         Array.Copy(values, trainValues, trainLength);
+        forecastOptions.CancellationToken.ThrowIfCancellationRequested();
         var forecast = ForecastEngine.Forecast(trainValues, forecastOptions.Algorithm, forecastOptions.Horizon, forecastOptions.SeasonLength, arOrder, differenceOrder, out _);
 
         var expectedLength = Math.Min(validationLength, forecastOptions.Horizon);
@@ -69,6 +72,8 @@ public class ForecastTrainer : IMlTrainer, IMlPredictor
         var metrics = TimeSeriesMetrics.Compute(expected, predicted, trainValues, Math.Max(1, forecastOptions.SeasonLength));
 
         // 全量历史重新拟合，作为上线模型
+        forecastOptions.CancellationToken.ThrowIfCancellationRequested();
+        forecastOptions.Progress?.Report(new MlTrainingProgress { Stage = "train", Message = "全量历史重新拟合" });
         ForecastEngine.Forecast(values, forecastOptions.Algorithm, forecastOptions.Horizon, forecastOptions.SeasonLength, arOrder, differenceOrder, out var residualStd);
         var keep = Math.Min(values.Length, Math.Max(100, Math.Max(forecastOptions.SeasonLength * 3, Math.Max(forecastOptions.Horizon * 3, arOrder * 10))));
         var history = new Double[keep];

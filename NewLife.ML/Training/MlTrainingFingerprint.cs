@@ -144,6 +144,11 @@ public class MlTrainingFingerprint
 
             builder.Append('|').Append("label:").Append(mean.ToString("F6", CultureInfo.InvariantCulture)).Append(',')
                 .Append(variance.ToString("F6", CultureInfo.InvariantCulture));
+            if (fingerprint.ClassCounts.Length > 0)
+            {
+                builder.Append('|').Append("classes:");
+                foreach (var count in fingerprint.ClassCounts) builder.Append(count).Append(',');
+            }
         }
 
         fingerprint.DataHash = Hash(builder.ToString());
@@ -154,6 +159,65 @@ public class MlTrainingFingerprint
     /// <summary>把指纹序列化为 JSON</summary>
     /// <returns>JSON 文本</returns>
     public String ToJsonText() => this.ToJson();
+
+    /// <summary>从 JSON 还原指纹</summary>
+    /// <param name="json">JSON 文本</param>
+    /// <returns>训练指纹，解析失败时返回 null</returns>
+    public static MlTrainingFingerprint FromJson(String json) => json.IsNullOrEmpty() ? null : json.ToJsonEntity<MlTrainingFingerprint>();
+
+    /// <summary>核对模型训练指纹</summary>
+    /// <param name="info">模型元信息</param>
+    /// <param name="frame">待核对样本</param>
+    /// <param name="labelColumn">标签列名，可为空</param>
+    /// <param name="options">训练参数，应与训练时一致</param>
+    /// <param name="differences">不一致的字段名；一致时为空数组</param>
+    /// <returns>指纹是否一致</returns>
+    public static Boolean Verify(MlModelInfo info, MlFrame frame, String labelColumn, MlTrainerOptions options, out String[] differences)
+    {
+        if (info == null) throw new ArgumentNullException(nameof(info));
+        if (frame == null) throw new ArgumentNullException(nameof(frame));
+
+        if (info.Fingerprint.IsNullOrEmpty())
+        {
+            differences = ["模型未记录训练指纹"];
+            return false;
+        }
+
+        var expected = FromJson(info.Fingerprint);
+        if (expected == null)
+        {
+            differences = ["训练指纹无法解析"];
+            return false;
+        }
+
+        var actual = Compute(frame, info.FeatureNames ?? [], labelColumn, options ?? new MlTrainerOptions());
+        var sameClasses = expected.ClassCounts.Length == actual.ClassCounts.Length;
+        if (sameClasses)
+        {
+            for (var i = 0; i < expected.ClassCounts.Length; i++)
+            {
+                if (expected.ClassCounts[i] != actual.ClassCounts[i])
+                {
+                    sameClasses = false;
+                    break;
+                }
+            }
+        }
+
+        var list = new List<String>();
+        if (expected.Rows != actual.Rows) list.Add("Rows");
+        if (!String.Equals(expected.FeatureHash, actual.FeatureHash, StringComparison.Ordinal)) list.Add("FeatureHash");
+        if (!String.Equals(expected.DataHash, actual.DataHash, StringComparison.Ordinal)) list.Add("DataHash");
+        if (expected.Seed != actual.Seed) list.Add("Seed");
+        if (expected.MaximumIterations != actual.MaximumIterations) list.Add("MaximumIterations");
+        if (Math.Abs(expected.LearningRate - actual.LearningRate) > 1e-12) list.Add("LearningRate");
+        if (expected.NumberOfLeaves != actual.NumberOfLeaves) list.Add("NumberOfLeaves");
+        if (!String.Equals(expected.PackageVersion, actual.PackageVersion, StringComparison.Ordinal)) list.Add("PackageVersion");
+        if (!sameClasses) list.Add("ClassCounts");
+
+        differences = list.ToArray();
+        return list.Count == 0;
+    }
 
     private static String Hash(String text)
     {

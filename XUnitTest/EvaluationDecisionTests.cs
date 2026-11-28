@@ -130,6 +130,26 @@ public class EvaluationDecisionTests
         Assert.Equal(4, metrics[0].Count);
         Assert.True(metrics[0].Sufficient);
         Assert.False(metrics[1].Sufficient);
+        Assert.True(metrics[0].AccuracyLower < metrics[0].Accuracy);
+        Assert.True(metrics[0].AccuracyUpper > metrics[0].Accuracy);
+    }
+
+    [Fact]
+    [DisplayName("分群回归评估输出MAE置信区间")]
+    public void GroupEvaluator_RegressionConfidence()
+    {
+        var expected = new Double[] { 1, 2, 3, 4, 5, 6 };
+        var predicted = new Double[] { 1.1, 2.2, 2.8, 4.2, 5.1, 5.8 };
+        var groups = new Double[] { 1, 1, 1, 2, 2, 2 };
+
+        var metrics = MlGroupEvaluator.EvaluateRegression(expected, predicted, groups, minSamples: 3);
+
+        Assert.Equal(2, metrics.Count);
+        foreach (var item in metrics)
+        {
+            Assert.InRange(item.MAE, item.MAELower, item.MAEUpper);
+            Assert.True(item.MAELower >= 0);
+        }
     }
 
     [Fact]

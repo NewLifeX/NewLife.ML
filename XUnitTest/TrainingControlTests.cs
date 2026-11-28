@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using NewLife.ML;
+using NewLife.ML.Algorithms;
 using NewLife.ML.LightGbm;
 using Xunit;
 
@@ -171,6 +172,38 @@ public class TrainingControlTests
     }
 
     [Fact]
+    [DisplayName("训练指纹可核对数据与参数")]
+    public void Fingerprint_Verify()
+    {
+        var frame = CreateBinaryFrame(80);
+        var options = new MlTrainerOptions
+        {
+            Task = MlTask.BinaryClassification,
+            ValidationRatio = 0.2,
+            MaximumIterations = 10,
+            NumberOfLeaves = 5,
+            MinimumExampleCountPerLeaf = 2,
+            Seed = 7,
+            ComputeFingerprint = true,
+        };
+        var trainer = new LightGbmTrainer();
+        trainer.Train(frame, "Churn", options);
+
+        Assert.True(MlTrainingFingerprint.Verify(trainer.Info, frame, "Churn", options, out var differences));
+        Assert.Empty(differences);
+
+        var x1 = (Double[])frame.GetColumn("X1").Clone();
+        x1[0] += 100;
+        var changed = new MlFrame();
+        changed.AddColumn("X1", x1);
+        changed.AddColumn("X2", (Double[])frame.GetColumn("X2").Clone());
+        changed.AddColumn("Churn", (Double[])frame.GetColumn("Churn").Clone());
+
+        Assert.False(MlTrainingFingerprint.Verify(trainer.Info, changed, "Churn", options, out var changedDifferences));
+        Assert.Contains("DataHash", changedDifferences);
+    }
+
+    [Fact]
     [DisplayName("样本权重列参与LightGBM训练")]
     public void SampleWeight_LightGbm()
     {
@@ -217,6 +250,7 @@ public class TrainingControlTests
         });
 
         Assert.True(info.Metrics["AUC"] > 0.7, $"AUC={info.Metrics["AUC"]}");
+        Assert.True(info.Metrics.TryGetValue("BestIteration", out var best) && best > 0);
     }
 
     [Fact]
@@ -258,6 +292,42 @@ public class TrainingControlTests
     }
 
     [Fact]
+    [DisplayName("KMeans训练上报进度并可取消")]
+    public void KMeans_ProgressAndCancellation()
+    {
+        var frame = CreateClusterFrame(200);
+        using var cts = new CancellationTokenSource();
+        var progress = new SynchronousProgress(p =>
+        {
+            if (p.Iteration >= 2) cts.Cancel();
+        });
+
+        var options = new KMeansOptions
+        {
+            ClusterCount = 5,
+            MaximumIterations = 50,
+            Tolerance = 0,
+            Progress = progress,
+            CancellationToken = cts.Token,
+        };
+
+        Assert.ThrowsAny<OperationCanceledException>(() => new KMeansTrainer().Train(frame, null, options));
+        Assert.Contains(progress.Items, p => p.Stage == "train" && p.Iteration >= 2);
+    }
+
+    [Fact]
+    [DisplayName("通用训练参数中的取消令牌传递给KMeans")]
+    public void KMeans_GenericOptionsCancellation()
+    {
+        var frame = CreateClusterFrame(100);
+
+        Assert.ThrowsAny<OperationCanceledException>(() => new KMeansTrainer().Train(frame, null, new MlTrainerOptions
+        {
+            CancellationToken = new CancellationToken(true),
+        }));
+    }
+
+    [Fact]
     [DisplayName("加权分类指标按权重统计")]
     public void WeightedMetrics_Classification()
     {
@@ -270,9 +340,34 @@ public class TrainingControlTests
 
     private sealed class SynchronousProgress : IProgress<MlTrainingProgress>
     {
+        private readonly Action<MlTrainingProgress> _onReport;
+
+        public SynchronousProgress(Action<MlTrainingProgress> onReport = null) => _onReport = onReport;
+
         public List<MlTrainingProgress> Items { get; } = [];
 
-        public void Report(MlTrainingProgress value) => Items.Add(value);
+        public void Report(MlTrainingProgress value)
+        {
+            Items.Add(value);
+            _onReport?.Invoke(value);
+        }
+    }
+
+    private static MlFrame CreateClusterFrame(Int32 count)
+    {
+        var frame = new MlFrame();
+        var x1 = new Double[count];
+        var x2 = new Double[count];
+        var rand = new Random(31);
+        for (var i = 0; i < count; i++)
+        {
+            x1[i] = rand.NextDouble() * 10;
+            x2[i] = rand.NextDouble() * 10;
+        }
+        frame.AddColumn("X1", x1);
+        frame.AddColumn("X2", x2);
+
+        return frame;
     }
 
     private static Double ClassRate(MlFrame frame, Int32[] rows)

@@ -38,7 +38,9 @@ public class DbscanTrainer : IMlTrainer, IMlPredictor
         if (featureNames.Length == 0) throw new InvalidOperationException("至少需要一个特征列");
 
         var points = BuildMatrix(frame, featureNames);
-        var neighbors = BuildNeighbors(points, dbOptions.Epsilon);
+        dbOptions.CancellationToken.ThrowIfCancellationRequested();
+        dbOptions.Progress?.Report(new MlTrainingProgress { Stage = "train", Message = "构建邻域" });
+        var neighbors = BuildNeighbors(points, dbOptions.Epsilon, dbOptions.CancellationToken);
         var core = new Boolean[points.Length];
         for (var i = 0; i < points.Length; i++) core[i] = neighbors[i].Count >= dbOptions.MinimumPoints;
 
@@ -48,6 +50,7 @@ public class DbscanTrainer : IMlTrainer, IMlPredictor
         var cluster = 0;
         for (var i = 0; i < points.Length; i++)
         {
+            dbOptions.CancellationToken.ThrowIfCancellationRequested();
             if (visited[i] || !core[i]) continue;
 
             visited[i] = true;
@@ -162,13 +165,14 @@ public class DbscanTrainer : IMlTrainer, IMlPredictor
         return matrix;
     }
 
-    private static List<Int32>[] BuildNeighbors(Double[][] points, Double epsilon)
+    private static List<Int32>[] BuildNeighbors(Double[][] points, Double epsilon, CancellationToken cancellationToken)
     {
         var limit = epsilon * epsilon;
         var result = new List<Int32>[points.Length];
         for (var i = 0; i < points.Length; i++) result[i] = [];
         for (var i = 0; i < points.Length; i++)
         {
+            if ((i & 63) == 0) cancellationToken.ThrowIfCancellationRequested();
             for (var j = i + 1; j < points.Length; j++)
             {
                 var distance = 0D;

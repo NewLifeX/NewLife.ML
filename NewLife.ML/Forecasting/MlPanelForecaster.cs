@@ -84,6 +84,15 @@ public class MlPanelForecaster : IMlTrainer
         var count = 0;
         foreach (var pair in rowsByGroup)
         {
+            forecastOptions.CancellationToken.ThrowIfCancellationRequested();
+            forecastOptions.Progress?.Report(new MlTrainingProgress
+            {
+                Stage = "train",
+                Iteration = count + 1,
+                TotalIterations = rowsByGroup.Count,
+                Message = $"分组 {pair.Key:G6}",
+            });
+
             var subset = frame.SelectColumns(columns).Subset(pair.Value);
             var groupOptions = CloneOptions(forecastOptions);
             groupOptions.GroupColumn = null;
@@ -197,6 +206,8 @@ public class MlPanelForecaster : IMlTrainer
         Seed = options.Seed,
         ModelName = options.ModelName,
         ModelVersion = options.ModelVersion,
+        Progress = options.Progress,
+        CancellationToken = options.CancellationToken,
     };
 
     private static String Sanitize(String value)

@@ -82,6 +82,12 @@ public class LightGbmRanker : IMlTrainer, IMlPredictor
 
             var rankingTrainer = ml.Ranking.Trainers.LightGbm(rankingOptions);
             options.CancellationToken.ThrowIfCancellationRequested();
+            options.Progress?.Report(new MlTrainingProgress
+            {
+                Stage = "train",
+                TotalIterations = options.MaximumIterations,
+                Message = "LambdaRank",
+            });
             var transformer = validationRows.Length < frame.RowCount ? rankingTrainer.Fit(trainView, evalView) : rankingTrainer.Fit(trainView);
             var (ndcg, map) = EvaluateRanking(transformer, evalView, labels, validationRows, groupIds);
 

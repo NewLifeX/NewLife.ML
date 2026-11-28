@@ -22,6 +22,8 @@ public class DbscanOptions : MlTrainerOptions
             result.Seed = options.Seed;
             result.ModelName = options.ModelName;
             result.ModelVersion = options.ModelVersion;
+            result.Progress = options.Progress;
+            result.CancellationToken = options.CancellationToken;
         }
 
         return result;

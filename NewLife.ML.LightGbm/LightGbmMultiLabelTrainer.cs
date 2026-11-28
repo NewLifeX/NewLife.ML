@@ -79,7 +79,15 @@ public class LightGbmMultiLabelTrainer : IMlTrainer, IMlPredictor
 
         for (var k = 0; k < labelColumns.Length; k++)
         {
+            options.CancellationToken.ThrowIfCancellationRequested();
             var label = labelColumns[k];
+            options.Progress?.Report(new MlTrainingProgress
+            {
+                Stage = "train",
+                Iteration = k + 1,
+                TotalIterations = labelColumns.Length,
+                Message = label,
+            });
             var columns = new List<String>(featureNames) { label };
             var subFrame = frame.SelectColumns(columns);
             var trainFrame = subFrame.Subset(trainRows);
