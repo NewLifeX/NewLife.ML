@@ -44,11 +44,13 @@ jobs:
         done
     - name: Get Version
       # tag 发布时直接采用标签日期段，避免跨日运行导致包版本与标签不一致；手工触发用当天日期
+      # 统一输出两段主次版本 + 日期段组成的完整版本，供 Pack 以 -p:Version 直接指定
       run: |
         if [[ "$GITHUB_REF" == refs/tags/* ]]; then
           echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
         else
-          echo "VERSION=$(date '+%Y.%m%d')" >> "$GITHUB_ENV"
+          prefix=$(sed -n 's:.*<VersionPrefix>\(.*\)</VersionPrefix>.*:\1:p' NewLife.ML/NewLife.ML.csproj | head -1)
+          echo "VERSION=${prefix}.$(date '+%Y.%m%d')" >> "$GITHUB_ENV"
         fi
     - name: Restore
       run: |
@@ -56,11 +58,11 @@ jobs:
         dotnet restore NewLife.ML.LightGbm/NewLife.ML.LightGbm.csproj
         dotnet restore NewLife.ML.Onnx/NewLife.ML.Onnx.csproj
     - name: Pack
-      # 先打包核心包，再打包适配包，保证适配包对核心包的依赖版本与本次发布一致
+      # 先打包核心包，再打包适配包，保证适配包对核心包的依赖版本与本次发布一致；csproj 的 Version 已含主次版本，这里直接指定完整 Version
       run: |
-        dotnet pack --no-restore --version-suffix ${{ env.VERSION }} -c Release -o out NewLife.ML/NewLife.ML.csproj
-        dotnet pack --no-restore --version-suffix ${{ env.VERSION }} -c Release -o out NewLife.ML.LightGbm/NewLife.ML.LightGbm.csproj
-        dotnet pack --no-restore --version-suffix ${{ env.VERSION }} -c Release -o out NewLife.ML.Onnx/NewLife.ML.Onnx.csproj
+        dotnet pack --no-restore -p:Version=${{ env.VERSION }} -c Release -o out NewLife.ML/NewLife.ML.csproj
+        dotnet pack --no-restore -p:Version=${{ env.VERSION }} -c Release -o out NewLife.ML.LightGbm/NewLife.ML.LightGbm.csproj
+        dotnet pack --no-restore -p:Version=${{ env.VERSION }} -c Release -o out NewLife.ML.Onnx/NewLife.ML.Onnx.csproj
     - name: Package consumer smoke
       # 下游只加 PackageReference 的端到端验证：从本地 out 目录装三个包、训练极小模型并加载各适配包，失败即不发包
       shell: bash
