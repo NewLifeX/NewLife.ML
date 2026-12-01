@@ -22,6 +22,7 @@
 
   <PropertyGroup>
     <PackageId>$(AssemblyName)</PackageId>
+    <PackageReleaseNotes>首个正式版：LightGBM 适配包一次调用完成二分类、多分类、回归、多标签与排序训练，支持模型持久化与批量评分；对外仅暴露 NewLife.ML 类型，原生库覆盖 win-x64/linux-x64/osx-x64</PackageReleaseNotes>
     <PackageDescription>LightGBM adapter for NewLife.ML: train binary/multiclass classification, regression, multi-label and pointwise ranking models over tabular data with a single call, then score rows and persist models. 面向 NewLife.ML 的 LightGBM 适配包：一次调用完成表格数据二分类、多分类、回归、多标签与 Pointwise 排序训练，并支持批量评分与模型存取。</PackageDescription>
     <Authors>$(Company)</Authors>
     <PackageProjectUrl>https://newlifex.com</PackageProjectUrl>
@@ -38,7 +39,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.402">
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.100">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>

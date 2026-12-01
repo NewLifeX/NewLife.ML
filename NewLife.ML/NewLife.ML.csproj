@@ -27,6 +27,7 @@
 
   <PropertyGroup>
     <PackageId>$(AssemblyName)</PackageId>
+    <PackageReleaseNotes>首个正式版：提供列式特征容器、训练与预测契约，内置分类/回归/多标签/排序/聚类/异常检测/时序预测/生存分析算法，配套评估指标、交叉验证、概率校准、漂移监控、模型卡与批量评分；核心包仅依赖 NewLife.Core，多目标框架覆盖 netstandard2.0 至 net11.0</PackageReleaseNotes>
     <PackageDescription>Tabular machine learning for .NET: data frame, training contract, evaluation metrics, explainability, feature pipelines, model persistence and batch scoring. Covers classification, regression, multi-label, ranking, clustering, anomaly detection, forecasting and survival analysis, and scores external models through the ONNX adapter. 面向 .NET 业务系统的表格机器学习：特征容器、训练契约、评估指标、可解释分析、特征流水线、模型存取与批量评分，覆盖分类、回归、多标签、排序、聚类、异常检测、时序预测与生存分析，并通过 ONNX 适配包复用外部模型。</PackageDescription>
     <Authors>$(Company)</Authors>
     <PackageProjectUrl>https://newlifex.com</PackageProjectUrl>
@@ -43,11 +44,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.402">
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.100">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="NewLife.Core" Version="12.0.2026.1024" />
+    <PackageReference Include="NewLife.Core" Version="12.1.2026.1201" />
   </ItemGroup>
 
   <ItemGroup>

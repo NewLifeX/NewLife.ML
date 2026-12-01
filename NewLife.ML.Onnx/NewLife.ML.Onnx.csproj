@@ -22,6 +22,7 @@
 
   <PropertyGroup>
     <PackageId>$(AssemblyName)</PackageId>
+    <PackageReleaseNotes>首个正式版：ONNX 推理适配包加载外部训练的文本、图像、语音与深度模型，统一模型容器与批量评分；对外仅暴露 NewLife.ML 类型，内置原生运行时</PackageReleaseNotes>
     <PackageDescription>ONNX Runtime adapter for NewLife.ML: load externally trained .onnx models and score tabular inputs through the same prediction contract, with model metadata embedded. 面向 NewLife.ML 的 ONNX 推理适配包：复用外部训练的文本、图像、语音与深度模型，统一模型存取与批量评分，不在 .NET 内训练。</PackageDescription>
     <Authors>$(Company)</Authors>
     <PackageProjectUrl>https://newlifex.com</PackageProjectUrl>
@@ -38,11 +39,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.402">
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.100">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.16.3" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
   </ItemGroup>
 
   <ItemGroup>
